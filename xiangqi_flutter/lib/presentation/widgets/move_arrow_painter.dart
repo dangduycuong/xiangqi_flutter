@@ -18,8 +18,7 @@ class MoveArrowPainter extends CustomPainter {
         canvas,
         size,
         lastMove!,
-        const Color(0xFF1565C0)
-            .withValues(alpha: 0.5), // Xanh dương dịu, bán trong suốt
+        const Color(0xFF00C853).withValues(alpha: 0.85), // Xanh lá cây nổi bật
       );
     }
 
@@ -29,7 +28,7 @@ class MoveArrowPainter extends CustomPainter {
         size,
         hintMove!,
         Colors.amber.shade700.withValues(
-          alpha: 0.75,
+          alpha: 0.85,
         ), // Vàng hổ phách cho nước gợi ý
       );
     }
@@ -56,7 +55,6 @@ class MoveArrowPainter extends CustomPainter {
     );
 
     final angle = atan2(end.dy - start.dy, end.dx - start.dx);
-    // Dừng mũi tên ngay sát mép ngoài quân cờ để không đè lên chữ Hán
     final adjustedStart = Offset(
       start.dx + cos(angle) * (cellWidth * 0.15),
       start.dy + sin(angle) * (cellHeight * 0.15),
@@ -68,13 +66,13 @@ class MoveArrowPainter extends CustomPainter {
 
     final linePaint = Paint()
       ..color = color
-      ..strokeWidth = 3.0
+      ..strokeWidth = 3.8
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
     canvas.drawLine(adjustedStart, adjustedEnd, linePaint);
 
-    const arrowHeadSize = 11.0;
+    const arrowHeadSize = 13.0;
     const arrowAngle = pi / 6;
 
     final path = Path()
@@ -94,7 +92,7 @@ class MoveArrowPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     canvas.drawPath(path, headPaint);
-    canvas.drawCircle(start, 4.5, headPaint);
+    canvas.drawCircle(start, 5.5, headPaint);
   }
 
   @override

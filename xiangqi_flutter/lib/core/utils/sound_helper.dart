@@ -1,39 +1,83 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 class SoundHelper {
   static bool isEnabled = true;
 
   static final AudioPlayer _player = AudioPlayer();
-  static final Uint8List _moveSoundBytes = _generateWoodTapWav(
-    frequency: 320,
-    durationMs: 45,
-  );
-  static final Uint8List _captureSoundBytes = _generateWoodTapWav(
-    frequency: 520,
-    durationMs: 75,
-  );
+  static String? _moveFilePath;
+  static String? _captureFilePath;
+  static bool _isInitialized = false;
+
+  /// Khởi tạo cấu hình âm thanh iOS và tạo sẵn 2 file WAV trong thư mục tạm
+  static Future<void> _initIfNeeded() async {
+    if (_isInitialized) return;
+
+    // Ép iOS phát âm thanh ngay cả khi bật chế độ Im lặng (Silent Mode)
+    await AudioPlayer.global.setAudioContext(
+      AudioContext(
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: const {AVAudioSessionOptions.mixWithOthers},
+        ),
+        android: const AudioContextAndroid(
+          isSpeakerphoneOn: true,
+          stayAwake: false,
+          contentType: AndroidContentType.sonification,
+          usageType: AndroidUsageType.game,
+          audioFocus: AndroidAudioFocus.none,
+        ),
+      ),
+    );
+
+    final tempDir = await getTemporaryDirectory();
+
+    final moveFile = File('${tempDir.path}/xiangqi_move.wav');
+    await moveFile.writeAsBytes(
+      _generateWoodTapWav(frequency: 320, durationMs: 45),
+      flush: true,
+    );
+    _moveFilePath = moveFile.path;
+
+    final captureFile = File('${tempDir.path}/xiangqi_capture.wav');
+    await captureFile.writeAsBytes(
+      _generateWoodTapWav(frequency: 520, durationMs: 75),
+      flush: true,
+    );
+    _captureFilePath = captureFile.path;
+
+    await _player.setReleaseMode(ReleaseMode.stop);
+    _isInitialized = true;
+  }
 
   /// Tiếng đặt quân cờ bình thường
   static Future<void> playMove() async {
     if (!isEnabled) return;
+    await _initIfNeeded();
     await HapticFeedback.lightImpact();
-    await _player.stop();
-    await _player.play(BytesSource(_moveSoundBytes));
+    if (_moveFilePath != null) {
+      await _player.stop();
+      await _player.play(DeviceFileSource(_moveFilePath!));
+    }
   }
 
   /// Tiếng ăn quân hoặc chiếu tướng
   static Future<void> playCaptureOrCheck() async {
     if (!isEnabled) return;
+    await _initIfNeeded();
     await HapticFeedback.mediumImpact();
-    await _player.stop();
-    await _player.play(BytesSource(_captureSoundBytes));
+    if (_captureFilePath != null) {
+      await _player.stop();
+      await _player.play(DeviceFileSource(_captureFilePath!));
+    }
   }
 
-  /// Tự tổng hợp file âm thanh WAV tiếng gõ quân cờ trong bộ nhớ
+  /// Tự tổng hợp file âm thanh WAV tiếng gõ quân cờ
   static Uint8List _generateWoodTapWav({
     required double frequency,
     required int durationMs,
@@ -58,7 +102,6 @@ class SoundHelper {
     buffer.setUint32(36, 0x64617461, Endian.big); // "data"
     buffer.setUint32(40, dataSize, Endian.little);
 
-    // Tạo sóng âm gõ gỗ tắt dần nhanh (decay)
     for (int i = 0; i < numSamples; i++) {
       final double t = i / sampleRate;
       final double envelope = exp(-t * 65);

@@ -36,6 +36,104 @@ class GameScreen extends StatelessWidget {
         : 'Lượt của Máy ($sideName)';
   }
 
+  void _showNewGameDialog(BuildContext screenContext, GameState currentState) {
+    Side selectedSide = currentState.playerSide;
+    bool isPlayerFirst = currentState.isPlayerFirst;
+
+    showDialog(
+      context: screenContext,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: const Color(0xFF3E2716),
+              title: Text(
+                'Thiết lập ván mới',
+                style: TextStyle(color: Colors.amber.shade100),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '1. Bạn cầm quân màu gì?',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Quân Đỏ'),
+                        selected: selectedSide == Side.red,
+                        onSelected: (_) =>
+                            setDialogState(() => selectedSide = Side.red),
+                      ),
+                      const SizedBox(width: 12),
+                      ChoiceChip(
+                        label: const Text('Quân Đen'),
+                        selected: selectedSide == Side.black,
+                        onSelected: (_) =>
+                            setDialogState(() => selectedSide = Side.black),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    '2. Thỏa thuận ai đi trước?',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Bạn đi trước'),
+                        selected: isPlayerFirst,
+                        onSelected: (_) =>
+                            setDialogState(() => isPlayerFirst = true),
+                      ),
+                      const SizedBox(width: 12),
+                      ChoiceChip(
+                        label: const Text('Máy đi trước'),
+                        selected: !isPlayerFirst,
+                        onSelected: (_) =>
+                            setDialogState(() => isPlayerFirst = false),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text(
+                    'Hủy',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.amber.shade700,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    screenContext.read<GameBloc>().add(
+                      GameStarted(
+                        playerSide: selectedSide,
+                        isPlayerFirst: isPlayerFirst,
+                      ),
+                    );
+                  },
+                  child: const Text('Bắt đầu'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -61,32 +159,6 @@ class GameScreen extends StatelessWidget {
               );
             },
           ),
-          // Nút Đổi phe người chơi (Cầm Đỏ đi trước / Cầm Đen đi sau)
-          BlocBuilder<GameBloc, GameState>(
-            buildWhen: (prev, curr) => prev.playerSide != curr.playerSide,
-            builder: (context, state) {
-              final isRed = state.playerSide == Side.red;
-              return TextButton.icon(
-                onPressed: () {
-                  final nextSide = isRed ? Side.black : Side.red;
-                  context.read<GameBloc>().add(PlayerSideChanged(nextSide));
-                },
-                icon: Icon(
-                  Icons.circle,
-                  color: isRed ? Colors.redAccent : Colors.grey.shade900,
-                  size: 16,
-                ),
-                label: Text(
-                  isRed ? 'Cầm Đỏ' : 'Cầm Đen',
-                  style: TextStyle(
-                    color: Colors.amber.shade100,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              );
-            },
-          ),
-
           // Nút Đảo chiều bàn cờ
           IconButton(
             icon: const Icon(Icons.swap_vert),
@@ -95,6 +167,7 @@ class GameScreen extends StatelessWidget {
               context.read<GameBloc>().add(const BoardFlipped());
             },
           ),
+          // Menu chọn cấp độ AI
           BlocBuilder<GameBloc, GameState>(
             buildWhen: (prev, curr) => prev.difficulty != curr.difficulty,
             builder: (context, state) {
@@ -141,7 +214,7 @@ class GameScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      'Cấp độ: ${state.difficulty.label}',
+                      'Cấp độ: ${state.difficulty.label}  •  Bạn cầm: ${state.playerSide == Side.red ? "Quân Đỏ" : "Quân Đen"}',
                       style: TextStyle(
                         color: Colors.amber.shade200,
                         fontSize: 13,
@@ -180,7 +253,6 @@ class GameScreen extends StatelessWidget {
                   ],
                 ),
               ),
-
               // Khu vực Bàn cờ
               Expanded(
                 child: Center(
@@ -192,14 +264,12 @@ class GameScreen extends StatelessWidget {
                         builder: (context, constraints) {
                           final cellWidth = constraints.maxWidth / 9;
                           final pieceSize = cellWidth * 0.88;
-
                           return Stack(
                             children: [
                               // Lớp 1: Mặt bàn cờ gỗ
                               Positioned.fill(
                                 child: CustomPaint(painter: BoardPainter()),
                               ),
-
                               // Lớp 2: Lưới 90 ô & Quân cờ
                               GridView.builder(
                                 physics: const NeverScrollableScrollPhysics(),
@@ -214,7 +284,6 @@ class GameScreen extends StatelessWidget {
                                             1 -
                                             gridIndex)
                                       : gridIndex;
-
                                   final piece = state.board[boardIndex];
                                   final isSelected =
                                       state.selectedIndex == boardIndex;
@@ -228,7 +297,6 @@ class GameScreen extends StatelessWidget {
                                   final isHintSquare =
                                       state.hintMove?.from == boardIndex ||
                                       state.hintMove?.to == boardIndex;
-
                                   return GestureDetector(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
@@ -239,7 +307,7 @@ class GameScreen extends StatelessWidget {
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        // Đánh dấu ô xuất phát của nước vừa đi (vòng đứt/mờ xanh cyan)
+                                        // Đánh dấu ô xuất phát của nước vừa đi
                                         if (isLastFrom)
                                           Container(
                                             width: pieceSize * 0.55,
@@ -254,8 +322,7 @@ class GameScreen extends StatelessWidget {
                                               ),
                                             ),
                                           ),
-
-                                        // Đánh dấu nước GỢI Ý từ AI (Viền vàng rực)
+                                        // Đánh dấu nước GỢI Ý từ AI
                                         if (isHintSquare)
                                           Container(
                                             width: pieceSize * 1.05,
@@ -278,7 +345,7 @@ class GameScreen extends StatelessWidget {
                                             isSelected: isSelected,
                                             size: pieceSize,
                                           ),
-                                        // Vòng hào quang sáng bao ngoài quân cờ vừa đi tới (đặt trên quân cờ để dễ thấy)
+                                        // Vòng hào quang sáng bao ngoài quân cờ vừa đi tới
                                         if (isLastTo)
                                           IgnorePointer(
                                             child: Container(
@@ -361,12 +428,11 @@ class GameScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    // Nút Đi lại
                     ElevatedButton.icon(
                       onPressed:
                           (!state.isAiThinking &&
                               state.fenHistory.length >=
-                                  (state.playerSide == Side.red ? 2 : 3))
+                                  (state.isPlayerFirst ? 2 : 3))
                           ? () => context.read<GameBloc>().add(
                               const UndoRequested(),
                             )
@@ -374,7 +440,6 @@ class GameScreen extends StatelessWidget {
                       icon: const Icon(Icons.undo),
                       label: const Text('Đi lại'),
                     ),
-                    // Nút Gợi ý
                     ElevatedButton.icon(
                       onPressed:
                           (!state.isAiThinking &&
@@ -392,12 +457,9 @@ class GameScreen extends StatelessWidget {
                       icon: const Icon(Icons.lightbulb),
                       label: const Text('Gợi ý'),
                     ),
-
                     ElevatedButton.icon(
                       onPressed: !state.isAiThinking
-                          ? () => context.read<GameBloc>().add(
-                              const GameStarted(),
-                            )
+                          ? () => _showNewGameDialog(context, state)
                           : null,
                       icon: const Icon(Icons.refresh),
                       label: const Text('Ván mới'),

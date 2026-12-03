@@ -26,18 +26,20 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     GameStarted event,
     Emitter<GameState> emit,
   ) async {
-    final targetSide = state.playerSide;
+    final targetSide = event.playerSide ?? state.playerSide;
+    final targetFirst = event.isPlayerFirst ?? state.isPlayerFirst;
+
     final initialState = GameState.initial(
       difficulty: event.difficulty ?? state.difficulty,
       playerSide: targetSide,
-      isBoardFlipped:
-          targetSide == Side.black, // Tự quay quân của người chơi về phía dưới
+      isPlayerFirst: targetFirst,
+      isBoardFlipped: targetSide == Side.black,
       isSoundEnabled: state.isSoundEnabled,
     );
     emit(initialState);
 
-    // Nếu người chơi cầm quân Đen -> Máy (quân Đỏ) đi trước ngay lập tức
-    if (targetSide == Side.black) {
+    // Nếu thỏa thuận Máy đi trước -> Kích hoạt AI đánh ngay nước đầu tiên (dù máy cầm Đỏ hay Đen)
+    if (!targetFirst) {
       await _triggerAiTurn(initialState, emit);
     }
   }
@@ -221,8 +223,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   }
 
   void _onUndoRequested(UndoRequested event, Emitter<GameState> emit) {
-    // Nếu người chơi cầm Đen, máy đã đi 1 nước đầu tiên nên lịch sử tối thiểu là 2
-    final minHistoryLength = state.playerSide == Side.red ? 2 : 3;
+    final minHistoryLength = state.isPlayerFirst ? 2 : 3;
     if (state.isAiThinking || state.fenHistory.length < minHistoryLength)
       return;
 

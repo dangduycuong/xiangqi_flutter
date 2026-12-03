@@ -11,10 +11,13 @@ abstract class GameEvent extends Equatable {
 
 class GameStarted extends GameEvent {
   final AiDifficulty? difficulty;
-  const GameStarted({this.difficulty});
+  final Side? playerSide;
+  final bool? isPlayerFirst;
+
+  const GameStarted({this.difficulty, this.playerSide, this.isPlayerFirst});
 
   @override
-  List<Object?> get props => [difficulty];
+  List<Object?> get props => [difficulty, playerSide, isPlayerFirst];
 }
 
 class SquareTapped extends GameEvent {

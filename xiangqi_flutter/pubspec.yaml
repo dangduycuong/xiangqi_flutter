@@ -38,6 +38,7 @@ dependencies:
   flutter_bloc: ^9.1.2
   equatable: ^3.0.0
   audioplayers: ^6.8.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +50,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -91,3 +93,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  remove_alpha_ios: true # Bắt buộc với App Store / iPadOS để tránh lỗi nền đen
+  adaptive_icon_background: "#3E2716" # Màu nền gỗ cho icon tròn/vuông trên Android
+  adaptive_icon_foreground: "assets/icon/app_icon.png"

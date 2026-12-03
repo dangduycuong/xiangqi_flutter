@@ -311,23 +311,21 @@ class GameScreen extends StatelessWidget {
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        // Đánh dấu ô xuất phát của nước vừa đi (chấm xanh nhạt)
+                                        // Đánh dấu ô xuất phát của nước vừa đi (chấm xanh lá nổi bật)
                                         if (isLastFrom)
                                           Container(
-                                            width: pieceSize * 0.36,
-                                            height: pieceSize * 0.36,
+                                            width: pieceSize * 0.42,
+                                            height: pieceSize * 0.42,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: const Color(0xFF1565C0)
-                                                  .withOpacity(0.25),
+                                              color: const Color(0xFF00C853)
+                                                  .withOpacity(0.35),
                                               border: Border.all(
-                                                color: const Color(0xFF1565C0)
-                                                    .withOpacity(0.6),
-                                                width: 1.5,
+                                                color: const Color(0xFF00C853),
+                                                width: 2.0,
                                               ),
                                             ),
                                           ),
-
                                         // Đánh dấu nước GỢI Ý từ AI (Viền vàng nhạt)
                                         if (isHintSquare)
                                           Container(
@@ -350,22 +348,38 @@ class GameScreen extends StatelessWidget {
                                             size: pieceSize,
                                           ),
 
-                                        // Viền mảnh bao sát mép ngoài quân cờ vừa đi tới (không phủ bóng lên mặt chữ)
+                                        // Viền xanh lá bao sát mép ngoài quân cờ vừa đi tới
                                         if (isLastTo)
                                           IgnorePointer(
                                             child: Container(
-                                              width: pieceSize * 1.05,
-                                              height: pieceSize * 1.05,
+                                              width: pieceSize * 1.06,
+                                              height: pieceSize * 1.06,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 border: Border.all(
-                                                  color: const Color(0xFF1565C0)
-                                                      .withOpacity(0.75),
-                                                  width: 2.2,
+                                                  color: const Color(
+                                                    0xFF00C853,
+                                                  ),
+                                                  width: 3.0,
                                                 ),
                                               ),
                                             ),
                                           ),
+
+                                        IgnorePointer(
+                                          child: Container(
+                                            width: pieceSize * 1.05,
+                                            height: pieceSize * 1.05,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: const Color(0xFF1565C0)
+                                                    .withOpacity(0.75),
+                                                width: 2.2,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
 
                                         // Chấm xanh gợi ý nước đi hợp lệ
                                         if (isValidMove)

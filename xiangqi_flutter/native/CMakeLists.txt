@@ -3,7 +3,7 @@ project(pikafish_ffi LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -DNDEBUG -DUSE_PTHREADS -DNO_PREFETCH -DIS_64BIT")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -DNDEBUG -DUSE_PTHREADS -DNO_PREFETCH -DIS_64BIT -DZSTD_DISABLE_ASM")
 
 set(PIKAFISH_SRC "${CMAKE_CURRENT_SOURCE_DIR}/pikafish/src")
 
@@ -18,4 +18,7 @@ add_library(pikafish SHARED
 )
 
 target_include_directories(pikafish PRIVATE ${PIKAFISH_SRC})
-target_link_libraries(pikafish pthread)
+
+if(NOT ANDROID)
+    target_link_libraries(pikafish pthread)
+endif()

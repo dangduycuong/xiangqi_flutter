@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
 abstract class GameEvent extends Equatable {
@@ -48,4 +49,12 @@ class BoardFlipped extends GameEvent {
 
 class SoundToggled extends GameEvent {
   const SoundToggled();
+}
+
+class PlayerSideChanged extends GameEvent {
+  final Side playerSide;
+  const PlayerSideChanged(this.playerSide);
+
+  @override
+  List<Object?> get props => [playerSide];
 }

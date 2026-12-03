@@ -17,16 +17,23 @@ class GameScreen extends StatelessWidget {
     if (state.isAiThinking) {
       return 'Máy đang tính toán...';
     }
-    return switch (state.status) {
-      GameStatus.redWon => 'BẠN THẮNG (CHIẾU BÍ)!',
-      GameStatus.blackWon => 'MÁY THẮNG (CHIẾU BÍ)!',
-      GameStatus.check =>
-        'CHIẾU TƯỚNG! Lượt ${state.currentTurn == Side.red ? "Bạn (Đỏ)" : "Máy (Đen)"}',
-      GameStatus.playing =>
-        state.currentTurn == Side.red
-            ? 'Lượt của bạn (Quân Đỏ)'
-            : 'Lượt của Máy',
-    };
+    final isPlayerWon =
+        (state.status == GameStatus.redWon && state.playerSide == Side.red) ||
+        (state.status == GameStatus.blackWon && state.playerSide == Side.black);
+    final isAiWon =
+        (state.status == GameStatus.redWon && state.playerSide == Side.black) ||
+        (state.status == GameStatus.blackWon && state.playerSide == Side.red);
+
+    if (isPlayerWon) return 'BẠN THẮNG (CHIẾU BÍ)!';
+    if (isAiWon) return 'MÁY THẮNG (CHIẾU BÍ)!';
+
+    final sideName = state.currentTurn == Side.red ? 'Quân Đỏ' : 'Quân Đen';
+    if (state.status == GameStatus.check) {
+      return 'CHIẾU TƯỚNG! Lượt $sideName';
+    }
+    return state.currentTurn == state.playerSide
+        ? 'Lượt của bạn ($sideName)'
+        : 'Lượt của Máy ($sideName)';
   }
 
   @override
@@ -54,6 +61,32 @@ class GameScreen extends StatelessWidget {
               );
             },
           ),
+          // Nút Đổi phe người chơi (Cầm Đỏ đi trước / Cầm Đen đi sau)
+          BlocBuilder<GameBloc, GameState>(
+            buildWhen: (prev, curr) => prev.playerSide != curr.playerSide,
+            builder: (context, state) {
+              final isRed = state.playerSide == Side.red;
+              return TextButton.icon(
+                onPressed: () {
+                  final nextSide = isRed ? Side.black : Side.red;
+                  context.read<GameBloc>().add(PlayerSideChanged(nextSide));
+                },
+                icon: Icon(
+                  Icons.circle,
+                  color: isRed ? Colors.redAccent : Colors.grey.shade900,
+                  size: 16,
+                ),
+                label: Text(
+                  isRed ? 'Cầm Đỏ' : 'Cầm Đen',
+                  style: TextStyle(
+                    color: Colors.amber.shade100,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              );
+            },
+          ),
+
           // Nút Đảo chiều bàn cờ
           IconButton(
             icon: const Icon(Icons.swap_vert),
@@ -328,9 +361,12 @@ class GameScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
+                    // Nút Đi lại
                     ElevatedButton.icon(
                       onPressed:
-                          (!state.isAiThinking && state.fenHistory.length > 1)
+                          (!state.isAiThinking &&
+                              state.fenHistory.length >=
+                                  (state.playerSide == Side.red ? 2 : 3))
                           ? () => context.read<GameBloc>().add(
                               const UndoRequested(),
                             )
@@ -338,10 +374,11 @@ class GameScreen extends StatelessWidget {
                       icon: const Icon(Icons.undo),
                       label: const Text('Đi lại'),
                     ),
+                    // Nút Gợi ý
                     ElevatedButton.icon(
                       onPressed:
                           (!state.isAiThinking &&
-                              state.currentTurn == Side.red &&
+                              state.currentTurn == state.playerSide &&
                               state.status != GameStatus.redWon &&
                               state.status != GameStatus.blackWon)
                           ? () => context.read<GameBloc>().add(
@@ -355,6 +392,7 @@ class GameScreen extends StatelessWidget {
                       icon: const Icon(Icons.lightbulb),
                       label: const Text('Gợi ý'),
                     ),
+
                     ElevatedButton.icon(
                       onPressed: !state.isAiThinking
                           ? () => context.read<GameBloc>().add(

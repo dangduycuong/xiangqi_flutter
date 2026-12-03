@@ -38,6 +38,23 @@ class GameScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF3E2716),
         foregroundColor: Colors.amber.shade100,
         actions: [
+          // Nút Bật/Tắt âm thanh
+          BlocBuilder<GameBloc, GameState>(
+            buildWhen: (prev, curr) =>
+                prev.isSoundEnabled != curr.isSoundEnabled,
+            builder: (context, state) {
+              return IconButton(
+                icon: Icon(
+                  state.isSoundEnabled ? Icons.volume_up : Icons.volume_off,
+                ),
+                tooltip: state.isSoundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh',
+                onPressed: () {
+                  context.read<GameBloc>().add(const SoundToggled());
+                },
+              );
+            },
+          ),
+          // Nút Đảo chiều bàn cờ
           IconButton(
             icon: const Icon(Icons.swap_vert),
             tooltip: 'Đảo chiều bàn cờ',

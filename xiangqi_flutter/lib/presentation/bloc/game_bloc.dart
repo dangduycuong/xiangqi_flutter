@@ -18,6 +18,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<DifficultyChanged>(_onDifficultyChanged);
     on<HintRequested>(_onHintRequested);
     on<BoardFlipped>(_onBoardFlipped);
+    on<SoundToggled>(_onSoundToggled);
   }
 
   void _onGameStarted(GameStarted event, Emitter<GameState> emit) {
@@ -25,8 +26,18 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       GameState.initial(
         difficulty: event.difficulty ?? state.difficulty,
         isBoardFlipped: state.isBoardFlipped,
+        isSoundEnabled: state.isSoundEnabled,
       ),
     );
+  }
+
+  void _onSoundToggled(SoundToggled event, Emitter<GameState> emit) {
+    final nextSoundState = !state.isSoundEnabled;
+    SoundHelper.isEnabled = nextSoundState;
+    if (nextSoundState) {
+      SoundHelper.playMove();
+    }
+    emit(state.copyWith(isSoundEnabled: nextSoundState));
   }
 
   void _onDifficultyChanged(DifficultyChanged event, Emitter<GameState> emit) {

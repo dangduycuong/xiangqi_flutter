@@ -19,6 +19,7 @@ class GameState extends Equatable {
   final bool isAiThinking;
   final AiDifficulty difficulty;
   final bool isBoardFlipped;
+  final bool isSoundEnabled;
 
   const GameState({
     required this.board,
@@ -32,11 +33,13 @@ class GameState extends Equatable {
     this.isAiThinking = false,
     this.difficulty = AiDifficulty.medium,
     this.isBoardFlipped = false,
+    this.isSoundEnabled = true,
   });
 
   factory GameState.initial({
     AiDifficulty difficulty = AiDifficulty.medium,
     bool isBoardFlipped = false,
+    bool isSoundEnabled = true,
   }) {
     const initialFen = BoardConstants.initialFen;
     return GameState(
@@ -45,6 +48,7 @@ class GameState extends Equatable {
       fenHistory: const [initialFen],
       difficulty: difficulty,
       isBoardFlipped: isBoardFlipped,
+      isSoundEnabled: isSoundEnabled,
     );
   }
 
@@ -60,6 +64,7 @@ class GameState extends Equatable {
     bool? isAiThinking,
     AiDifficulty? difficulty,
     bool? isBoardFlipped,
+    bool? isSoundEnabled,
   }) {
     return GameState(
       board: board ?? this.board,
@@ -75,6 +80,7 @@ class GameState extends Equatable {
       isAiThinking: isAiThinking ?? this.isAiThinking,
       difficulty: difficulty ?? this.difficulty,
       isBoardFlipped: isBoardFlipped ?? this.isBoardFlipped,
+      isSoundEnabled: isSoundEnabled ?? this.isSoundEnabled,
     );
   }
 
@@ -91,5 +97,6 @@ class GameState extends Equatable {
     isAiThinking,
     difficulty,
     isBoardFlipped,
+    isSoundEnabled,
   ];
 }

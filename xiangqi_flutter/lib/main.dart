@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:xiangqi_flutter/engine/dart_ai_engine.dart';
+import 'package:xiangqi_flutter/engine/pikafish_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/screens/game_screen.dart';
 
@@ -17,7 +17,7 @@ class XiangqiApp extends StatelessWidget {
       title: 'Cờ Tướng Offline',
       debugShowCheckedModeBanner: false,
       home: BlocProvider(
-        create: (_) => GameBloc(engine: DartAiEngine()),
+        create: (_) => GameBloc(engine: PikafishEngine()),
         child: const GameScreen(),
       ),
     );

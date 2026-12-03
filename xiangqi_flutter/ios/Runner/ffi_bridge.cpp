@@ -1,0 +1,133 @@
+#include <condition_variable>
+#include <cstring>
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <queue>
+#include <streambuf>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "misc.h"
+#include "position.h"
+#include "tune.h"
+#include "uci.h"
+
+#if defined(_WIN32)
+#define FFI_EXPORT extern "C" __declspec(dllexport)
+#else
+#define FFI_EXPORT extern "C" __attribute__((visibility("default"))) __attribute__((used))
+#endif
+
+namespace {
+
+// Bộ đệm đầu vào giả lập std::cin cho UCIEngine
+class QueueInputBuf : public std::streambuf {
+public:
+    void push_line(const std::string& line) {
+        std::lock_guard<std::mutex> lock(mtx_);
+        queue_.push(line + "\n");
+        cv_.notify_one();
+    }
+
+protected:
+    int_type underflow() override {
+        if (gptr() < egptr()) {
+            return traits_type::to_int_type(*gptr());
+        }
+        std::unique_lock<std::mutex> lock(mtx_);
+        cv_.wait(lock, [this] { return !queue_.empty(); });
+        current_ = std::move(queue_.front());
+        queue_.pop();
+        setg(current_.data(), current_.data(), current_.data() + current_.size());
+        return traits_type::to_int_type(*gptr());
+    }
+
+private:
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    std::queue<std::string> queue_;
+    std::string current_;
+};
+
+// Bộ đệm đầu ra hứng từng dòng std::cout từ UCIEngine
+class QueueOutputBuf : public std::streambuf {
+public:
+    std::string pop_line() {
+        std::unique_lock<std::mutex> lock(mtx_);
+        cv_.wait(lock, [this] { return !lines_.empty(); });
+        std::string line = std::move(lines_.front());
+        lines_.pop();
+        return line;
+    }
+
+protected:
+    int_type overflow(int_type ch) override {
+        if (ch != traits_type::eof()) {
+            char c = static_cast<char>(ch);
+            if (c == '\n') {
+                std::lock_guard<std::mutex> lock(mtx_);
+                lines_.push(std::move(buffer_));
+                buffer_.clear();
+                cv_.notify_one();
+            } else if (c != '\r') {
+                buffer_.push_back(c);
+            }
+        }
+        return ch;
+    }
+
+private:
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    std::queue<std::string> lines_;
+    std::string buffer_;
+};
+
+QueueInputBuf* g_in_buf = nullptr;
+QueueOutputBuf* g_out_buf = nullptr;
+std::thread* g_engine_thread = nullptr;
+bool g_initialized = false;
+std::mutex g_init_mtx;
+std::string g_last_read_line;
+
+}  // namespace
+
+FFI_EXPORT void pikafish_init(const char* working_dir) {
+    std::lock_guard<std::mutex> lock(g_init_mtx);
+    if (g_initialized) return;
+
+    g_in_buf = new QueueInputBuf();
+    g_out_buf = new QueueOutputBuf();
+
+    std::cin.rdbuf(g_in_buf);
+    std::cout.rdbuf(g_out_buf);
+
+    std::string dir_str = working_dir ? std::string(working_dir) : ".";
+
+    g_engine_thread = new std::thread([dir_str]() {
+        // Giả lập tham số dòng lệnh đặt thư mục chứa pikafish.nnue làm thư mục gốc
+        std::string arg0 = dir_str + "/pikafish";
+        char* argv_arr[2] = { const_cast<char*>(arg0.c_str()), nullptr };
+
+        auto cli = Stockfish::CommandLine(1, argv_arr);
+        auto uci = std::make_unique<Stockfish::UCIEngine>(std::move(cli));
+        Stockfish::Tune::init(uci->engine_options());
+        uci->loop();
+    });
+    g_engine_thread->detach();
+
+    g_initialized = true;
+}
+
+FFI_EXPORT void pikafish_send(const char* command) {
+    if (!g_initialized || !g_in_buf || !command) return;
+    g_in_buf->push_line(std::string(command));
+}
+
+FFI_EXPORT const char* pikafish_read_line() {
+    if (!g_initialized || !g_out_buf) return "";
+    g_last_read_line = g_out_buf->pop_line();
+    return g_last_read_line.c_str();
+}

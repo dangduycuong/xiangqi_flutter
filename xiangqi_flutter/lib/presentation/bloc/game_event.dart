@@ -45,3 +45,7 @@ class HintRequested extends GameEvent {
 class BoardFlipped extends GameEvent {
   const BoardFlipped();
 }
+
+class SoundToggled extends GameEvent {
+  const SoundToggled();
+}

@@ -18,8 +18,8 @@ class MoveArrowPainter extends CustomPainter {
         canvas,
         size,
         lastMove!,
-        const Color(0xFF00E5FF)
-            .withValues(alpha: 0.85), // Xanh cyan sáng cho nước vừa đi
+        const Color(0xFF1565C0)
+            .withValues(alpha: 0.5), // Xanh dương dịu, bán trong suốt
       );
     }
 
@@ -28,7 +28,9 @@ class MoveArrowPainter extends CustomPainter {
         canvas,
         size,
         hintMove!,
-        Colors.amberAccent.withValues(alpha: 0.9), // Vàng rực cho nước gợi ý
+        Colors.amber.shade700.withValues(
+          alpha: 0.75,
+        ), // Vàng hổ phách cho nước gợi ý
       );
     }
   }
@@ -54,27 +56,25 @@ class MoveArrowPainter extends CustomPainter {
     );
 
     final angle = atan2(end.dy - start.dy, end.dx - start.dx);
-    // Rút ngắn điểm đầu/cuối một chút để mũi tên nằm gọn đẹp trong tâm quân cờ
+    // Dừng mũi tên ngay sát mép ngoài quân cờ để không đè lên chữ Hán
     final adjustedStart = Offset(
-      start.dx + cos(angle) * (cellWidth * 0.2),
-      start.dy + sin(angle) * (cellHeight * 0.2),
+      start.dx + cos(angle) * (cellWidth * 0.15),
+      start.dy + sin(angle) * (cellHeight * 0.15),
     );
     final adjustedEnd = Offset(
-      end.dx - cos(angle) * (cellWidth * 0.35),
-      end.dy - sin(angle) * (cellHeight * 0.35),
+      end.dx - cos(angle) * (cellWidth * 0.44),
+      end.dy - sin(angle) * (cellHeight * 0.44),
     );
 
     final linePaint = Paint()
       ..color = color
-      ..strokeWidth = 4.5
+      ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    // 1. Vẽ thân mũi tên
     canvas.drawLine(adjustedStart, adjustedEnd, linePaint);
 
-    // 2. Vẽ đầu mũi tên tam giác
-    const arrowHeadSize = 14.0;
+    const arrowHeadSize = 11.0;
     const arrowAngle = pi / 6;
 
     final path = Path()
@@ -94,9 +94,7 @@ class MoveArrowPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     canvas.drawPath(path, headPaint);
-
-    // 3. Chấm tròn sáng tại điểm xuất phát
-    canvas.drawCircle(start, 6.0, headPaint);
+    canvas.drawCircle(start, 4.5, headPaint);
   }
 
   @override

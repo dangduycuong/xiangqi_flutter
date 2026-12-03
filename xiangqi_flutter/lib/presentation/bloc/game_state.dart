@@ -11,6 +11,7 @@ class GameState extends Equatable {
   final List<Piece?> board;
   final Side currentTurn;
   final Side playerSide;
+  final bool isPlayerFirst; // 1. Khai báo thuộc tính
   final int? selectedIndex;
   final List<int> validMoves;
   final Move? lastMove;
@@ -26,6 +27,7 @@ class GameState extends Equatable {
     required this.board,
     required this.currentTurn,
     this.playerSide = Side.red,
+    this.isPlayerFirst = true, // 2. Thêm vào constructor
     this.selectedIndex,
     this.validMoves = const [],
     this.lastMove,
@@ -41,15 +43,24 @@ class GameState extends Equatable {
   factory GameState.initial({
     AiDifficulty difficulty = AiDifficulty.medium,
     Side playerSide = Side.red,
+    bool isPlayerFirst = true,
     bool isBoardFlipped = false,
     bool isSoundEnabled = true,
   }) {
-    const initialFen = BoardConstants.initialFen;
+    final firstSide = isPlayerFirst
+        ? playerSide
+        : (playerSide == Side.red ? Side.black : Side.red);
+
+    final initialFen = firstSide == Side.red
+        ? BoardConstants.initialFenRedFirst
+        : BoardConstants.initialFenBlackFirst;
+
     return GameState(
       board: FenHelper.fenToBoard(initialFen),
-      currentTurn: Side.red, // Luật cờ tướng: Quân Đỏ luôn đi trước
+      currentTurn: firstSide,
       playerSide: playerSide,
-      fenHistory: const [initialFen],
+      isPlayerFirst: isPlayerFirst,
+      fenHistory: [initialFen],
       difficulty: difficulty,
       isBoardFlipped: isBoardFlipped,
       isSoundEnabled: isSoundEnabled,
@@ -60,6 +71,7 @@ class GameState extends Equatable {
     List<Piece?>? board,
     Side? currentTurn,
     Side? playerSide,
+    bool? isPlayerFirst, // 3. Thêm vào copyWith
     int? Function()? selectedIndex,
     List<int>? validMoves,
     Move? Function()? lastMove,
@@ -75,6 +87,7 @@ class GameState extends Equatable {
       board: board ?? this.board,
       currentTurn: currentTurn ?? this.currentTurn,
       playerSide: playerSide ?? this.playerSide,
+      isPlayerFirst: isPlayerFirst ?? this.isPlayerFirst,
       selectedIndex: selectedIndex != null
           ? selectedIndex()
           : this.selectedIndex,
@@ -95,6 +108,7 @@ class GameState extends Equatable {
     board,
     currentTurn,
     playerSide,
+    isPlayerFirst, // 4. Thêm vào props của Equatable
     selectedIndex,
     validMoves,
     lastMove,

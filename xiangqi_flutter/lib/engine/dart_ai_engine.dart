@@ -125,33 +125,45 @@ class _ProSearchWorker {
     Set<String> seenPositions,
     Move? previousBestMove,
   ) {
-    _sortMoves(board, rootMoves, previousBestMove);
-
-    Move? bestMove;
-    int bestScore = -_inf;
-    int alpha = -_inf;
-    const int beta = _inf;
     final nextSide = aiSide == Side.red ? Side.black : Side.red;
 
+    // Lọc bỏ hoàn toàn các nước đi đưa bàn cờ trở lại tình thế cũ (chống phạt trường chiếu)
+    final nonRepeatingMoves = <Move>[];
     for (final move in rootMoves) {
       final nextBoard = List<Piece?>.from(board);
       nextBoard[move.to] = nextBoard[move.from];
       nextBoard[move.from] = null;
 
       final nextKey = _getBoardHash(nextBoard, nextSide);
-      final isRepetition = seenPositions.contains(nextKey);
-
-      int score = -_alphaBeta(nextBoard, depth - 1, -beta, -alpha, nextSide);
-
-      if (isRepetition) {
-        score -= 50000; // Cấm chiếu lặp / đi lặp lại thế cờ cũ
+      if (!seenPositions.contains(nextKey)) {
+        nonRepeatingMoves.add(move);
       }
+    }
+
+    // Nếu còn nước đi mới không lặp lại hình cờ cũ -> Chỉ xét các nước này
+    final candidateMoves = nonRepeatingMoves.isNotEmpty
+        ? nonRepeatingMoves
+        : rootMoves;
+
+    _sortMoves(board, candidateMoves, previousBestMove);
+
+    Move? bestMove;
+    int bestScore = -_inf;
+    int alpha = -_inf;
+    const int beta = _inf;
+
+    for (final move in candidateMoves) {
+      final nextBoard = List<Piece?>.from(board);
+      nextBoard[move.to] = nextBoard[move.from];
+      nextBoard[move.from] = null;
+
+      final score = -_alphaBeta(nextBoard, depth - 1, -beta, -alpha, nextSide);
 
       if (score > bestScore) {
         bestScore = score;
         bestMove = move;
       }
-      if (!isRepetition && score > alpha) {
+      if (score > alpha) {
         alpha = score;
       }
     }

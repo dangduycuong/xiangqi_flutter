@@ -13,6 +13,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   GameBloc({required this._engine}) : super(GameState.initial()) {
     on<GameStarted>(_onGameStarted);
+    on<PlayerSideChanged>(_onPlayerSideChanged);
     on<SquareTapped>(_onSquareTapped);
     on<UndoRequested>(_onUndoRequested);
     on<DifficultyChanged>(_onDifficultyChanged);
@@ -21,14 +22,52 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<SoundToggled>(_onSoundToggled);
   }
 
-  void _onGameStarted(GameStarted event, Emitter<GameState> emit) {
-    emit(
-      GameState.initial(
-        difficulty: event.difficulty ?? state.difficulty,
-        isBoardFlipped: state.isBoardFlipped,
-        isSoundEnabled: state.isSoundEnabled,
-      ),
+  Future<void> _onGameStarted(
+    GameStarted event,
+    Emitter<GameState> emit,
+  ) async {
+    final targetSide = state.playerSide;
+    final initialState = GameState.initial(
+      difficulty: event.difficulty ?? state.difficulty,
+      playerSide: targetSide,
+      isBoardFlipped:
+          targetSide == Side.black, // Tự quay quân của người chơi về phía dưới
+      isSoundEnabled: state.isSoundEnabled,
     );
+    emit(initialState);
+
+    // Nếu người chơi cầm quân Đen -> Máy (quân Đỏ) đi trước ngay lập tức
+    if (targetSide == Side.black) {
+      await _triggerAiTurn(initialState, emit);
+    }
+  }
+
+  Future<void> _onPlayerSideChanged(
+    PlayerSideChanged event,
+    Emitter<GameState> emit,
+  ) async {
+    if (state.isAiThinking || event.playerSide == state.playerSide) return;
+
+    final newSide = event.playerSide;
+    final initialState = GameState.initial(
+      difficulty: state.difficulty,
+      playerSide: newSide,
+      isBoardFlipped: newSide == Side.black,
+      isSoundEnabled: state.isSoundEnabled,
+    );
+    emit(initialState);
+
+    if (newSide == Side.black) {
+      await _triggerAiTurn(initialState, emit);
+    }
+  }
+
+  void _onDifficultyChanged(DifficultyChanged event, Emitter<GameState> emit) {
+    emit(state.copyWith(difficulty: event.difficulty));
+  }
+
+  void _onBoardFlipped(BoardFlipped event, Emitter<GameState> emit) {
+    emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
   }
 
   void _onSoundToggled(SoundToggled event, Emitter<GameState> emit) {
@@ -40,27 +79,18 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(state.copyWith(isSoundEnabled: nextSoundState));
   }
 
-  void _onDifficultyChanged(DifficultyChanged event, Emitter<GameState> emit) {
-    emit(state.copyWith(difficulty: event.difficulty));
-  }
-
-  void _onBoardFlipped(BoardFlipped event, Emitter<GameState> emit) {
-    emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
-  }
-
   Future<void> _onHintRequested(
     HintRequested event,
     Emitter<GameState> emit,
   ) async {
     if (state.isAiThinking ||
-        state.currentTurn != Side.red ||
+        state.currentTurn != state.playerSide ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
       return;
     }
 
     emit(state.copyWith(isAiThinking: true));
-    // Luôn dùng cấp độ Khó nhất để gợi ý nước đi chuẩn xác nhất
     final suggestedMove = await _engine.getBestMove(
       state.fenHistory.last,
       AiDifficulty.hard,
@@ -91,55 +121,64 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     if (state.isAiThinking ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon ||
-        state.currentTurn != Side.red) {
+        state.currentTurn != state.playerSide) {
       return;
     }
 
     final tappedIndex = event.index;
     final tappedPiece = state.board[tappedIndex];
 
-    // 1. Chọn quân Đỏ của mình
-    if (tappedPiece != null && tappedPiece.side == Side.red) {
+    // 1. Chọn quân của người chơi (Đỏ hoặc Đen tùy phe đã chọn)
+    if (tappedPiece != null && tappedPiece.side == state.playerSide) {
       SoundHelper.playMove();
       final moves = MoveValidator.getValidMoves(state.board, tappedIndex);
       emit(state.copyWith(selectedIndex: () => tappedIndex, validMoves: moves));
       return;
     }
 
-    // 2. Di chuyển quân Đỏ đến ô hợp lệ
+    // 2. Di chuyển quân đến ô hợp lệ
     if (state.selectedIndex != null && state.validMoves.contains(tappedIndex)) {
       final playerMove = Move(from: state.selectedIndex!, to: tappedIndex);
       final afterPlayerState = _applyMove(state, playerMove);
       emit(afterPlayerState);
 
-      // Kích hoạt lượt của AI (quân Đen)
       if (afterPlayerState.status != GameStatus.redWon &&
           afterPlayerState.status != GameStatus.blackWon) {
-        emit(afterPlayerState.copyWith(isAiThinking: true));
-
-        final currentFen = afterPlayerState.fenHistory.last;
-        final aiMove = await _engine.getBestMove(
-          currentFen,
-          afterPlayerState.difficulty,
-        );
-
-        if (aiMove != null) {
-          final afterAiState = _applyMove(afterPlayerState, aiMove);
-          emit(afterAiState.copyWith(isAiThinking: false));
-        } else {
-          emit(
-            afterPlayerState.copyWith(
-              isAiThinking: false,
-              status: GameStatus.redWon,
-            ),
-          );
-        }
+        await _triggerAiTurn(afterPlayerState, emit);
       }
       return;
     }
 
     // 3. Bỏ chọn
     emit(state.copyWith(selectedIndex: () => null, validMoves: const []));
+  }
+
+  /// Hàm dùng chung kích hoạt lượt tính toán của AI
+  Future<void> _triggerAiTurn(
+    GameState currentState,
+    Emitter<GameState> emit,
+  ) async {
+    emit(currentState.copyWith(isAiThinking: true));
+
+    final currentFen = currentState.fenHistory.last;
+    final aiMove = await _engine.getBestMove(
+      currentFen,
+      currentState.difficulty,
+    );
+
+    if (aiMove != null) {
+      final afterAiState = _applyMove(currentState, aiMove);
+      emit(afterAiState.copyWith(isAiThinking: false));
+    } else {
+      emit(
+        currentState.copyWith(
+          isAiThinking: false,
+          status: currentState.playerSide == Side.red
+              ? GameStatus.redWon
+              : GameStatus.blackWon,
+        ),
+      );
+    }
   }
 
   GameState _applyMove(GameState currentState, Move move) {
@@ -175,18 +214,21 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       selectedIndex: () => null,
       validMoves: const [],
       lastMove: () => move,
-      hintMove: () => null, // Xóa gợi ý cũ sau khi đã đi
+      hintMove: () => null,
       status: nextStatus,
       fenHistory: [...currentState.fenHistory, nextFen],
     );
   }
 
   void _onUndoRequested(UndoRequested event, Emitter<GameState> emit) {
-    if (state.isAiThinking || state.fenHistory.length <= 1) return;
+    // Nếu người chơi cầm Đen, máy đã đi 1 nước đầu tiên nên lịch sử tối thiểu là 2
+    final minHistoryLength = state.playerSide == Side.red ? 2 : 3;
+    if (state.isAiThinking || state.fenHistory.length < minHistoryLength)
+      return;
 
     SoundHelper.playMove();
     final updatedHistory = List<String>.from(state.fenHistory);
-    if (state.currentTurn == Side.red && updatedHistory.length >= 3) {
+    if (state.currentTurn == state.playerSide && updatedHistory.length >= 3) {
       updatedHistory.removeLast();
       updatedHistory.removeLast();
     } else {

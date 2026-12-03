@@ -10,6 +10,7 @@ enum GameStatus { playing, check, redWon, blackWon }
 class GameState extends Equatable {
   final List<Piece?> board;
   final Side currentTurn;
+  final Side playerSide;
   final int? selectedIndex;
   final List<int> validMoves;
   final Move? lastMove;
@@ -24,6 +25,7 @@ class GameState extends Equatable {
   const GameState({
     required this.board,
     required this.currentTurn,
+    this.playerSide = Side.red,
     this.selectedIndex,
     this.validMoves = const [],
     this.lastMove,
@@ -38,13 +40,15 @@ class GameState extends Equatable {
 
   factory GameState.initial({
     AiDifficulty difficulty = AiDifficulty.medium,
+    Side playerSide = Side.red,
     bool isBoardFlipped = false,
     bool isSoundEnabled = true,
   }) {
     const initialFen = BoardConstants.initialFen;
     return GameState(
       board: FenHelper.fenToBoard(initialFen),
-      currentTurn: Side.red,
+      currentTurn: Side.red, // Luật cờ tướng: Quân Đỏ luôn đi trước
+      playerSide: playerSide,
       fenHistory: const [initialFen],
       difficulty: difficulty,
       isBoardFlipped: isBoardFlipped,
@@ -55,6 +59,7 @@ class GameState extends Equatable {
   GameState copyWith({
     List<Piece?>? board,
     Side? currentTurn,
+    Side? playerSide,
     int? Function()? selectedIndex,
     List<int>? validMoves,
     Move? Function()? lastMove,
@@ -69,6 +74,7 @@ class GameState extends Equatable {
     return GameState(
       board: board ?? this.board,
       currentTurn: currentTurn ?? this.currentTurn,
+      playerSide: playerSide ?? this.playerSide,
       selectedIndex: selectedIndex != null
           ? selectedIndex()
           : this.selectedIndex,
@@ -88,6 +94,7 @@ class GameState extends Equatable {
   List<Object?> get props => [
     board,
     currentTurn,
+    playerSide,
     selectedIndex,
     validMoves,
     lastMove,

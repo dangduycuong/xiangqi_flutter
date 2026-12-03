@@ -264,12 +264,14 @@ class GameScreen extends StatelessWidget {
                         builder: (context, constraints) {
                           final cellWidth = constraints.maxWidth / 9;
                           final pieceSize = cellWidth * 0.88;
+
                           return Stack(
                             children: [
                               // Lớp 1: Mặt bàn cờ gỗ
                               Positioned.fill(
                                 child: CustomPaint(painter: BoardPainter()),
                               ),
+
                               // Lớp 2: Lưới 90 ô & Quân cờ
                               GridView.builder(
                                 physics: const NeverScrollableScrollPhysics(),
@@ -284,6 +286,7 @@ class GameScreen extends StatelessWidget {
                                             1 -
                                             gridIndex)
                                       : gridIndex;
+
                                   final piece = state.board[boardIndex];
                                   final isSelected =
                                       state.selectedIndex == boardIndex;
@@ -297,6 +300,7 @@ class GameScreen extends StatelessWidget {
                                   final isHintSquare =
                                       state.hintMove?.from == boardIndex ||
                                       state.hintMove?.to == boardIndex;
+
                                   return GestureDetector(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
@@ -307,37 +311,37 @@ class GameScreen extends StatelessWidget {
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        // Đánh dấu ô xuất phát của nước vừa đi
+                                        // Đánh dấu ô xuất phát của nước vừa đi (chấm xanh nhạt)
                                         if (isLastFrom)
                                           Container(
-                                            width: pieceSize * 0.55,
-                                            height: pieceSize * 0.55,
+                                            width: pieceSize * 0.36,
+                                            height: pieceSize * 0.36,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: const Color(0xFF00E5FF)
-                                                  .withValues(alpha: 0.25),
+                                              color: const Color(0xFF1565C0)
+                                                  .withOpacity(0.25),
                                               border: Border.all(
-                                                color: const Color(0xFF00E5FF),
-                                                width: 2,
+                                                color: const Color(0xFF1565C0)
+                                                    .withOpacity(0.6),
+                                                width: 1.5,
                                               ),
                                             ),
                                           ),
-                                        // Đánh dấu nước GỢI Ý từ AI
+
+                                        // Đánh dấu nước GỢI Ý từ AI (Viền vàng nhạt)
                                         if (isHintSquare)
                                           Container(
-                                            width: pieceSize * 1.05,
-                                            height: pieceSize * 1.05,
+                                            width: pieceSize * 1.06,
+                                            height: pieceSize * 1.06,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: Colors.amber.withValues(
-                                                alpha: 0.35,
-                                              ),
                                               border: Border.all(
-                                                color: Colors.amberAccent,
-                                                width: 3,
+                                                color: Colors.amber.shade600,
+                                                width: 2.5,
                                               ),
                                             ),
                                           ),
+
                                         // Quân cờ
                                         if (piece != null)
                                           PieceWidget(
@@ -345,32 +349,24 @@ class GameScreen extends StatelessWidget {
                                             isSelected: isSelected,
                                             size: pieceSize,
                                           ),
-                                        // Vòng hào quang sáng bao ngoài quân cờ vừa đi tới
+
+                                        // Viền mảnh bao sát mép ngoài quân cờ vừa đi tới (không phủ bóng lên mặt chữ)
                                         if (isLastTo)
                                           IgnorePointer(
                                             child: Container(
-                                              width: pieceSize * 1.04,
-                                              height: pieceSize * 1.04,
+                                              width: pieceSize * 1.05,
+                                              height: pieceSize * 1.05,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 border: Border.all(
-                                                  color: const Color(
-                                                    0xFF00E5FF,
-                                                  ),
-                                                  width: 3.0,
+                                                  color: const Color(0xFF1565C0)
+                                                      .withOpacity(0.75),
+                                                  width: 2.2,
                                                 ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: const Color(
-                                                      0xFF00E5FF,
-                                                    ).withValues(alpha: 0.5),
-                                                    blurRadius: 8,
-                                                    spreadRadius: 1,
-                                                  ),
-                                                ],
                                               ),
                                             ),
                                           ),
+
                                         // Chấm xanh gợi ý nước đi hợp lệ
                                         if (isValidMove)
                                           Container(
@@ -383,12 +379,11 @@ class GameScreen extends StatelessWidget {
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
                                               color: piece == null
-                                                  ? Colors.green.withValues(
-                                                      alpha: 0.75,
+                                                  ? Colors.green.withOpacity(
+                                                      0.75,
                                                     )
-                                                  : Colors.redAccent.withValues(
-                                                      alpha: 0.35,
-                                                    ),
+                                                  : Colors.redAccent
+                                                        .withOpacity(0.35),
                                               border: piece != null
                                                   ? Border.all(
                                                       color: Colors.redAccent,
@@ -402,6 +397,7 @@ class GameScreen extends StatelessWidget {
                                   );
                                 },
                               ),
+
                               // Lớp 3: Mũi tên chỉ hướng nước vừa đi & nước gợi ý
                               Positioned.fill(
                                 child: IgnorePointer(
@@ -422,6 +418,7 @@ class GameScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
               // Thanh 3 nút chức năng bên dưới
               Padding(
                 padding: const EdgeInsets.only(bottom: 24, top: 8),

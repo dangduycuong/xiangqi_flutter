@@ -7,6 +7,7 @@ import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/widgets/board_painter.dart';
+import 'package:xiangqi_flutter/presentation/widgets/move_arrow_painter.dart';
 import 'package:xiangqi_flutter/presentation/widgets/piece_widget.dart';
 
 class GameScreen extends StatelessWidget {
@@ -14,7 +15,7 @@ class GameScreen extends StatelessWidget {
 
   String _getStatusText(GameState state) {
     if (state.isAiThinking) {
-      return 'Máy đang suy nghĩ...';
+      return 'Máy đang tính toán...';
     }
     return switch (state.status) {
       GameStatus.redWon => 'BẠN THẮNG (CHIẾU BÍ)!',
@@ -37,6 +38,13 @@ class GameScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF3E2716),
         foregroundColor: Colors.amber.shade100,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.swap_vert),
+            tooltip: 'Đảo chiều bàn cờ',
+            onPressed: () {
+              context.read<GameBloc>().add(const BoardFlipped());
+            },
+          ),
           BlocBuilder<GameBloc, GameState>(
             buildWhen: (prev, curr) => prev.difficulty != curr.difficulty,
             builder: (context, state) {
@@ -77,7 +85,7 @@ class GameScreen extends StatelessWidget {
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Thanh thông báo trạng thái & Cấp độ hiện tại
+              // Thanh thông báo trạng thái & Cấp độ
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(
@@ -137,9 +145,12 @@ class GameScreen extends StatelessWidget {
 
                           return Stack(
                             children: [
+                              // Lớp 1: Mặt bàn cờ gỗ
                               Positioned.fill(
                                 child: CustomPaint(painter: BoardPainter()),
                               ),
+
+                              // Lớp 2: Lưới 90 ô & Quân cờ
                               GridView.builder(
                                 physics: const NeverScrollableScrollPhysics(),
                                 gridDelegate:
@@ -147,46 +158,103 @@ class GameScreen extends StatelessWidget {
                                       crossAxisCount: BoardConstants.cols,
                                     ),
                                 itemCount: BoardConstants.totalSquares,
-                                itemBuilder: (context, index) {
-                                  final piece = state.board[index];
+                                itemBuilder: (context, gridIndex) {
+                                  final boardIndex = state.isBoardFlipped
+                                      ? (BoardConstants.totalSquares -
+                                            1 -
+                                            gridIndex)
+                                      : gridIndex;
+
+                                  final piece = state.board[boardIndex];
                                   final isSelected =
-                                      state.selectedIndex == index;
+                                      state.selectedIndex == boardIndex;
                                   final isValidMove = state.validMoves.contains(
-                                    index,
+                                    boardIndex,
                                   );
-                                  final isLastMove =
-                                      state.lastMove?.from == index ||
-                                      state.lastMove?.to == index;
+                                  final isLastFrom =
+                                      state.lastMove?.from == boardIndex;
+                                  final isLastTo =
+                                      state.lastMove?.to == boardIndex;
+                                  final isHintSquare =
+                                      state.hintMove?.from == boardIndex ||
+                                      state.hintMove?.to == boardIndex;
 
                                   return GestureDetector(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
                                       context.read<GameBloc>().add(
-                                        SquareTapped(index),
+                                        SquareTapped(boardIndex),
                                       );
                                     },
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        if (isLastMove)
+                                        // Đánh dấu ô xuất phát của nước vừa đi (vòng đứt/mờ xanh cyan)
+                                        if (isLastFrom)
                                           Container(
-                                            width: pieceSize * 0.95,
-                                            height: pieceSize * 0.95,
+                                            width: pieceSize * 0.55,
+                                            height: pieceSize * 0.55,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
+                                              color: const Color(0xFF00E5FF)
+                                                  .withValues(alpha: 0.25),
                                               border: Border.all(
-                                                color: Colors.blueAccent
-                                                    .withValues(alpha: 0.7),
+                                                color: const Color(0xFF00E5FF),
                                                 width: 2,
                                               ),
                                             ),
                                           ),
+
+                                        // Đánh dấu nước GỢI Ý từ AI (Viền vàng rực)
+                                        if (isHintSquare)
+                                          Container(
+                                            width: pieceSize * 1.05,
+                                            height: pieceSize * 1.05,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Colors.amber.withValues(
+                                                alpha: 0.35,
+                                              ),
+                                              border: Border.all(
+                                                color: Colors.amberAccent,
+                                                width: 3,
+                                              ),
+                                            ),
+                                          ),
+                                        // Quân cờ
                                         if (piece != null)
                                           PieceWidget(
                                             piece: piece,
                                             isSelected: isSelected,
                                             size: pieceSize,
                                           ),
+                                        // Vòng hào quang sáng bao ngoài quân cờ vừa đi tới (đặt trên quân cờ để dễ thấy)
+                                        if (isLastTo)
+                                          IgnorePointer(
+                                            child: Container(
+                                              width: pieceSize * 1.04,
+                                              height: pieceSize * 1.04,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFF00E5FF,
+                                                  ),
+                                                  width: 3.0,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: const Color(
+                                                      0xFF00E5FF,
+                                                    ).withValues(alpha: 0.5),
+                                                    blurRadius: 8,
+                                                    spreadRadius: 1,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        // Chấm xanh gợi ý nước đi hợp lệ
                                         if (isValidMove)
                                           Container(
                                             width: piece == null
@@ -217,6 +285,18 @@ class GameScreen extends StatelessWidget {
                                   );
                                 },
                               ),
+                              // Lớp 3: Mũi tên chỉ hướng nước vừa đi & nước gợi ý
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: MoveArrowPainter(
+                                      lastMove: state.lastMove,
+                                      hintMove: state.hintMove,
+                                      isBoardFlipped: state.isBoardFlipped,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           );
                         },
@@ -225,8 +305,7 @@ class GameScreen extends StatelessWidget {
                   ),
                 ),
               ),
-
-              // Thanh nút chức năng
+              // Thanh 3 nút chức năng bên dưới
               Padding(
                 padding: const EdgeInsets.only(bottom: 24, top: 8),
                 child: Row(
@@ -241,6 +320,23 @@ class GameScreen extends StatelessWidget {
                           : null,
                       icon: const Icon(Icons.undo),
                       label: const Text('Đi lại'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed:
+                          (!state.isAiThinking &&
+                              state.currentTurn == Side.red &&
+                              state.status != GameStatus.redWon &&
+                              state.status != GameStatus.blackWon)
+                          ? () => context.read<GameBloc>().add(
+                              const HintRequested(),
+                            )
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.amber.shade700,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.lightbulb),
+                      label: const Text('Gợi ý'),
                     ),
                     ElevatedButton.icon(
                       onPressed: !state.isAiThinking

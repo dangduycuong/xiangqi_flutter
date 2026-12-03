@@ -13,10 +13,12 @@ class GameState extends Equatable {
   final int? selectedIndex;
   final List<int> validMoves;
   final Move? lastMove;
+  final Move? hintMove;
   final GameStatus status;
   final List<String> fenHistory;
   final bool isAiThinking;
   final AiDifficulty difficulty;
+  final bool isBoardFlipped;
 
   const GameState({
     required this.board,
@@ -24,19 +26,25 @@ class GameState extends Equatable {
     this.selectedIndex,
     this.validMoves = const [],
     this.lastMove,
+    this.hintMove,
     this.status = GameStatus.playing,
     this.fenHistory = const [],
     this.isAiThinking = false,
     this.difficulty = AiDifficulty.medium,
+    this.isBoardFlipped = false,
   });
 
-  factory GameState.initial({AiDifficulty difficulty = AiDifficulty.medium}) {
+  factory GameState.initial({
+    AiDifficulty difficulty = AiDifficulty.medium,
+    bool isBoardFlipped = false,
+  }) {
     const initialFen = BoardConstants.initialFen;
     return GameState(
       board: FenHelper.fenToBoard(initialFen),
       currentTurn: Side.red,
       fenHistory: const [initialFen],
       difficulty: difficulty,
+      isBoardFlipped: isBoardFlipped,
     );
   }
 
@@ -46,10 +54,12 @@ class GameState extends Equatable {
     int? Function()? selectedIndex,
     List<int>? validMoves,
     Move? Function()? lastMove,
+    Move? Function()? hintMove,
     GameStatus? status,
     List<String>? fenHistory,
     bool? isAiThinking,
     AiDifficulty? difficulty,
+    bool? isBoardFlipped,
   }) {
     return GameState(
       board: board ?? this.board,
@@ -59,10 +69,12 @@ class GameState extends Equatable {
           : this.selectedIndex,
       validMoves: validMoves ?? this.validMoves,
       lastMove: lastMove != null ? lastMove() : this.lastMove,
+      hintMove: hintMove != null ? hintMove() : this.hintMove,
       status: status ?? this.status,
       fenHistory: fenHistory ?? this.fenHistory,
       isAiThinking: isAiThinking ?? this.isAiThinking,
       difficulty: difficulty ?? this.difficulty,
+      isBoardFlipped: isBoardFlipped ?? this.isBoardFlipped,
     );
   }
 
@@ -73,9 +85,11 @@ class GameState extends Equatable {
     selectedIndex,
     validMoves,
     lastMove,
+    hintMove,
     status,
     fenHistory,
     isAiThinking,
     difficulty,
+    isBoardFlipped,
   ];
 }

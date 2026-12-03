@@ -35,3 +35,13 @@ class DifficultyChanged extends GameEvent {
   @override
   List<Object?> get props => [difficulty];
 }
+
+/// Yêu cầu AI gợi ý nước đi tốt nhất cho người chơi
+class HintRequested extends GameEvent {
+  const HintRequested();
+}
+
+/// Đảo chiều bàn cờ (Đỏ ở trên hoặc Đỏ ở dưới)
+class BoardFlipped extends GameEvent {
+  const BoardFlipped();
+}

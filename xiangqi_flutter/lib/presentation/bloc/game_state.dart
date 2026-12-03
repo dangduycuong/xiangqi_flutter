@@ -3,6 +3,7 @@ import 'package:xiangqi_flutter/core/constants/board_constants.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
+import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
 enum GameStatus { playing, check, redWon, blackWon }
 
@@ -14,6 +15,8 @@ class GameState extends Equatable {
   final Move? lastMove;
   final GameStatus status;
   final List<String> fenHistory;
+  final bool isAiThinking;
+  final AiDifficulty difficulty;
 
   const GameState({
     required this.board,
@@ -23,14 +26,17 @@ class GameState extends Equatable {
     this.lastMove,
     this.status = GameStatus.playing,
     this.fenHistory = const [],
+    this.isAiThinking = false,
+    this.difficulty = AiDifficulty.medium,
   });
 
-  factory GameState.initial() {
+  factory GameState.initial({AiDifficulty difficulty = AiDifficulty.medium}) {
     const initialFen = BoardConstants.initialFen;
     return GameState(
       board: FenHelper.fenToBoard(initialFen),
       currentTurn: Side.red,
       fenHistory: const [initialFen],
+      difficulty: difficulty,
     );
   }
 
@@ -42,6 +48,8 @@ class GameState extends Equatable {
     Move? Function()? lastMove,
     GameStatus? status,
     List<String>? fenHistory,
+    bool? isAiThinking,
+    AiDifficulty? difficulty,
   }) {
     return GameState(
       board: board ?? this.board,
@@ -53,6 +61,8 @@ class GameState extends Equatable {
       lastMove: lastMove != null ? lastMove() : this.lastMove,
       status: status ?? this.status,
       fenHistory: fenHistory ?? this.fenHistory,
+      isAiThinking: isAiThinking ?? this.isAiThinking,
+      difficulty: difficulty ?? this.difficulty,
     );
   }
 
@@ -65,5 +75,7 @@ class GameState extends Equatable {
     lastMove,
     status,
     fenHistory,
+    isAiThinking,
+    difficulty,
   ];
 }

@@ -3,82 +3,130 @@ import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
+import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
 class GameBloc extends Bloc<GameEvent, GameState> {
-  GameBloc() : super(GameState.initial()) {
+  final XiangqiEngine _engine;
+
+  GameBloc({required this._engine}) : super(GameState.initial()) {
     on<GameStarted>(_onGameStarted);
     on<SquareTapped>(_onSquareTapped);
     on<UndoRequested>(_onUndoRequested);
+    on<DifficultyChanged>(_onDifficultyChanged);
   }
 
   void _onGameStarted(GameStarted event, Emitter<GameState> emit) {
-    emit(GameState.initial());
+    emit(GameState.initial(difficulty: event.difficulty ?? state.difficulty));
   }
 
-  void _onSquareTapped(SquareTapped event, Emitter<GameState> emit) {
-    // Khóa bàn cờ nếu ván đấu đã kết thúc
-    if (state.status == GameStatus.redWon ||
-        state.status == GameStatus.blackWon) {
+  void _onDifficultyChanged(DifficultyChanged event, Emitter<GameState> emit) {
+    emit(state.copyWith(difficulty: event.difficulty));
+  }
+
+  Future<void> _onSquareTapped(
+    SquareTapped event,
+    Emitter<GameState> emit,
+  ) async {
+    // Khóa bàn cờ nếu ván đấu đã xong hoặc máy đang suy nghĩ
+    if (state.isAiThinking ||
+        state.status == GameStatus.redWon ||
+        state.status == GameStatus.blackWon ||
+        state.currentTurn != Side.red) {
       return;
     }
 
     final tappedIndex = event.index;
     final tappedPiece = state.board[tappedIndex];
 
-    // Trường hợp 1: Chạm vào quân cờ cùng phe với lượt hiện tại -> Chọn quân đó
-    if (tappedPiece != null && tappedPiece.side == state.currentTurn) {
+    // 1. Chọn quân Đỏ của mình
+    if (tappedPiece != null && tappedPiece.side == Side.red) {
       final moves = MoveValidator.getValidMoves(state.board, tappedIndex);
       emit(state.copyWith(selectedIndex: () => tappedIndex, validMoves: moves));
       return;
     }
 
-    // Trường hợp 2: Đã chọn quân trước đó và chạm vào một ô hợp lệ -> Di chuyển
+    // 2. Di chuyển quân Đỏ đến ô hợp lệ
     if (state.selectedIndex != null && state.validMoves.contains(tappedIndex)) {
-      final fromIndex = state.selectedIndex!;
-      final movingPiece = state.board[fromIndex]!;
+      final playerMove = Move(from: state.selectedIndex!, to: tappedIndex);
+      final afterPlayerState = _applyMove(state, playerMove);
+      emit(afterPlayerState);
 
-      // Cập nhật mảng bàn cờ mới
-      final nextBoard = List<Piece?>.from(state.board);
-      nextBoard[tappedIndex] = movingPiece;
-      nextBoard[fromIndex] = null;
+      // Nếu người chơi chưa thắng, kích hoạt lượt của AI (quân Đen)
+      if (afterPlayerState.status != GameStatus.redWon &&
+          afterPlayerState.status != GameStatus.blackWon) {
+        emit(afterPlayerState.copyWith(isAiThinking: true));
 
-      final nextTurn = state.currentTurn == Side.red ? Side.black : Side.red;
-      final nextFen = FenHelper.boardToFen(nextBoard, nextTurn);
+        final currentFen = afterPlayerState.fenHistory.last;
+        final aiMove = await _engine.getBestMove(
+          currentFen,
+          afterPlayerState.difficulty,
+        );
 
-      // Kiểm tra chiếu tướng / chiếu bí đối phương
-      GameStatus nextStatus = GameStatus.playing;
-      if (MoveValidator.isCheckmate(nextBoard, nextTurn)) {
-        nextStatus = state.currentTurn == Side.red
-            ? GameStatus.redWon
-            : GameStatus.blackWon;
-      } else if (MoveValidator.isKingInCheck(nextBoard, nextTurn)) {
-        nextStatus = GameStatus.check;
+        if (aiMove != null) {
+          final afterAiState = _applyMove(afterPlayerState, aiMove);
+          emit(afterAiState.copyWith(isAiThinking: false));
+        } else {
+          emit(
+            afterPlayerState.copyWith(
+              isAiThinking: false,
+              status: GameStatus.redWon,
+            ),
+          );
+        }
       }
-
-      emit(
-        state.copyWith(
-          board: nextBoard,
-          currentTurn: nextTurn,
-          selectedIndex: () => null,
-          validMoves: const [],
-          lastMove: () => Move(from: fromIndex, to: tappedIndex),
-          status: nextStatus,
-          fenHistory: [...state.fenHistory, nextFen],
-        ),
-      );
       return;
     }
 
-    // Trường hợp 3: Chạm ra ngoài hoặc ô không hợp lệ -> Bỏ chọn
+    // 3. Bỏ chọn
     emit(state.copyWith(selectedIndex: () => null, validMoves: const []));
   }
 
-  void _onUndoRequested(UndoRequested event, Emitter<GameState> emit) {
-    if (state.fenHistory.length <= 1) return;
+  /// Hàm dùng chung để thực hiện nước đi cho cả Người và Máy
+  GameState _applyMove(GameState currentState, Move move) {
+    final movingPiece = currentState.board[move.from]!;
+    final nextBoard = List<Piece?>.from(currentState.board);
+    nextBoard[move.to] = movingPiece;
+    nextBoard[move.from] = null;
 
-    final updatedHistory = List<String>.from(state.fenHistory)..removeLast();
+    final nextTurn = currentState.currentTurn == Side.red
+        ? Side.black
+        : Side.red;
+    final nextFen = FenHelper.boardToFen(nextBoard, nextTurn);
+
+    GameStatus nextStatus = GameStatus.playing;
+    if (MoveValidator.isCheckmate(nextBoard, nextTurn)) {
+      nextStatus = currentState.currentTurn == Side.red
+          ? GameStatus.redWon
+          : GameStatus.blackWon;
+    } else if (MoveValidator.isKingInCheck(nextBoard, nextTurn)) {
+      nextStatus = GameStatus.check;
+    }
+
+    return currentState.copyWith(
+      board: nextBoard,
+      currentTurn: nextTurn,
+      selectedIndex: () => null,
+      validMoves: const [],
+      lastMove: () => move,
+      status: nextStatus,
+      fenHistory: [...currentState.fenHistory, nextFen],
+    );
+  }
+
+  void _onUndoRequested(UndoRequested event, Emitter<GameState> emit) {
+    if (state.isAiThinking || state.fenHistory.length <= 1) return;
+
+    final updatedHistory = List<String>.from(state.fenHistory);
+    // Nếu đang ở lượt Đỏ (máy vừa đi xong), lùi 2 nước để về lại lượt Đỏ trước đó
+    if (state.currentTurn == Side.red && updatedHistory.length >= 3) {
+      updatedHistory.removeLast();
+      updatedHistory.removeLast();
+    } else {
+      updatedHistory.removeLast();
+    }
+
     final previousFen = updatedHistory.last;
     final previousBoard = FenHelper.fenToBoard(previousFen);
     final previousTurn = FenHelper.getTurnFromFen(previousFen);

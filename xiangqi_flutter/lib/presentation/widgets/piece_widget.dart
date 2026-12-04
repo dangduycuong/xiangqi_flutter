@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 
@@ -5,12 +7,14 @@ class PieceWidget extends StatelessWidget {
   final Piece piece;
   final bool isSelected;
   final double size;
+  final bool isUpsideDown;
 
   const PieceWidget({
     super.key,
     required this.piece,
     required this.isSelected,
     required this.size,
+    this.isUpsideDown = false,
   });
 
   String get _chineseLabel {
@@ -41,42 +45,45 @@ class PieceWidget extends StatelessWidget {
     return AnimatedScale(
       scale: isSelected ? 1.15 : 1.0,
       duration: const Duration(milliseconds: 150),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFFFDF3E1),
-          border: Border.all(
-            color: isSelected ? Colors.amber.shade700 : mainColor,
-            width: isSelected ? 3.0 : 2.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
-              blurRadius: isSelected ? 6 : 3,
-              offset: Offset(0, isSelected ? 4 : 2),
-            ),
-          ],
-        ),
+      child: Transform.rotate(
+        angle: isUpsideDown ? math.pi : 0,
         child: Container(
-          margin: const EdgeInsets.all(2.5),
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
+            color: const Color(0xFFFDF3E1),
             border: Border.all(
-              color: mainColor.withValues(alpha: 0.4),
-              width: 1.0,
+              color: isSelected ? Colors.amber.shade700 : mainColor,
+              width: isSelected ? 3.0 : 2.0,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: isSelected ? 6 : 3,
+                offset: Offset(0, isSelected ? 4 : 2),
+              ),
+            ],
           ),
-          child: Center(
-            child: Text(
-              _chineseLabel,
-              style: TextStyle(
-                color: mainColor,
-                fontSize: size * 0.52,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'serif',
-                height: 1.1,
+          child: Container(
+            margin: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: mainColor.withValues(alpha: 0.4),
+                width: 1.0,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                _chineseLabel,
+                style: TextStyle(
+                  color: mainColor,
+                  fontSize: size * 0.52,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'serif',
+                  height: 1.1,
+                ),
               ),
             ),
           ),

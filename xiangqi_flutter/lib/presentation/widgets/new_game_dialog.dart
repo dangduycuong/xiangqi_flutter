@@ -40,13 +40,41 @@ class _NewGameDialogState extends State<NewGameDialog> {
     _selectedTimeLimit = widget.currentState.timeLimit;
   }
 
+  Widget _buildStyledChip({
+    required String label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+  }) {
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? Colors.white : Colors.white70,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      selected: selected,
+      onSelected: onSelected,
+      selectedColor: Colors.amber.shade700,
+      backgroundColor: const Color(0xFF2C1E12),
+      checkmarkColor: Colors.white,
+      side: BorderSide(
+        color: selected ? Colors.amberAccent : Colors.white24,
+        width: selected ? 1.5 : 1.0,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: const Color(0xFF3E2716),
       title: Text(
         'Thiết lập ván mới',
-        style: TextStyle(color: Colors.amber.shade100),
+        style: TextStyle(
+          color: Colors.amber.shade100,
+          fontWeight: FontWeight.bold,
+        ),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -60,15 +88,16 @@ class _NewGameDialogState extends State<NewGameDialog> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
-                ChoiceChip(
-                  label: const Text('Đấu với Máy'),
+                _buildStyledChip(
+                  label: 'Đấu với Máy',
                   selected: _selectedMode == GameMode.vsAi,
                   onSelected: (_) =>
                       setState(() => _selectedMode = GameMode.vsAi),
                 ),
-                ChoiceChip(
-                  label: const Text('2 Người chơi'),
+                _buildStyledChip(
+                  label: '2 Người chơi',
                   selected: _selectedMode == GameMode.twoPlayers,
                   onSelected: (_) =>
                       setState(() => _selectedMode = GameMode.twoPlayers),
@@ -84,14 +113,15 @@ class _NewGameDialogState extends State<NewGameDialog> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
-                  ChoiceChip(
-                    label: const Text('Quân Đỏ'),
+                  _buildStyledChip(
+                    label: 'Quân Đỏ',
                     selected: _selectedSide == Side.red,
                     onSelected: (_) => setState(() => _selectedSide = Side.red),
                   ),
-                  ChoiceChip(
-                    label: const Text('Quân Đen'),
+                  _buildStyledChip(
+                    label: 'Quân Đen',
                     selected: _selectedSide == Side.black,
                     onSelected: (_) =>
                         setState(() => _selectedSide = Side.black),
@@ -106,14 +136,15 @@ class _NewGameDialogState extends State<NewGameDialog> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
-                  ChoiceChip(
-                    label: const Text('Bạn đi trước'),
+                  _buildStyledChip(
+                    label: 'Bạn đi trước',
                     selected: _isPlayerFirst,
                     onSelected: (_) => setState(() => _isPlayerFirst = true),
                   ),
-                  ChoiceChip(
-                    label: const Text('Máy đi trước'),
+                  _buildStyledChip(
+                    label: 'Máy đi trước',
                     selected: !_isPlayerFirst,
                     onSelected: (_) => setState(() => _isPlayerFirst = false),
                   ),
@@ -127,17 +158,18 @@ class _NewGameDialogState extends State<NewGameDialog> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
-                  ChoiceChip(
-                    label: const Text('Đỏ đi trước'),
+                  _buildStyledChip(
+                    label: 'Đỏ đi trước',
                     selected: _selectedSide == Side.red,
                     onSelected: (_) => setState(() {
                       _selectedSide = Side.red;
                       _isPlayerFirst = true;
                     }),
                   ),
-                  ChoiceChip(
-                    label: const Text('Đen đi trước'),
+                  _buildStyledChip(
+                    label: 'Đen đi trước',
                     selected: _selectedSide == Side.black,
                     onSelected: (_) => setState(() {
                       _selectedSide = Side.black;
@@ -158,8 +190,8 @@ class _NewGameDialogState extends State<NewGameDialog> {
               runSpacing: 8,
               children: TimeLimit.values
                   .map(
-                    (limit) => ChoiceChip(
-                      label: Text(limit.label),
+                    (limit) => _buildStyledChip(
+                      label: limit.label,
                       selected: _selectedTimeLimit == limit,
                       onSelected: (_) =>
                           setState(() => _selectedTimeLimit = limit),

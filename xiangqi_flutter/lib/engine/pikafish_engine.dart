@@ -8,9 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
+import 'package:xiangqi_flutter/domain/entities/piece.dart';
+import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
-// Định nghĩa chữ ký 3 hàm C++ trong ffi_bridge.cpp
 typedef _PikafishInitNative = Void Function(Pointer<Utf8> workingDir);
 typedef _PikafishInitDart = void Function(Pointer<Utf8> workingDir);
 
@@ -20,18 +21,20 @@ typedef _PikafishSendDart = void Function(Pointer<Utf8> command);
 typedef _PikafishReadLineNative = Pointer<Utf8> Function();
 typedef _PikafishReadLineDart = Pointer<Utf8> Function();
 
+typedef StringList = List<String>;
+typedef DynamicList = List<dynamic>;
+typedef DynamicMap = Map<String, dynamic>;
+
 class PikafishEngine implements XiangqiEngine {
   SendPort? _workerSendPort;
   Completer<void>? _initCompleter;
 
-  /// Khởi tạo Worker Isolate chạy độc lập để C++ không bao giờ làm đơ giao diện
   Future<void> _ensureInitialized() async {
     if (_workerSendPort != null) return;
     if (_initCompleter != null) return _initCompleter!.future;
 
     _initCompleter = Completer<void>();
 
-    // 1. Copy file pikafish.nnue từ assets ra thư mục Documents của thiết bị (chỉ làm 1 lần)
     final appDir = await getApplicationDocumentsDirectory();
     final engineDir = Directory('${appDir.path}/pikafish_data');
     if (!await engineDir.exists()) {
@@ -50,7 +53,6 @@ class PikafishEngine implements XiangqiEngine {
       );
     }
 
-    // 2. Tạo Isolate riêng cho Pikafish C++
     final receivePort = ReceivePort();
     await Isolate.spawn(_pikafishIsolateMain, [
       receivePort.sendPort,
@@ -65,7 +67,7 @@ class PikafishEngine implements XiangqiEngine {
   Future<Move?> getBestMove(
     String fen,
     AiDifficulty difficulty, {
-    List<String> fenHistory = const [],
+    StringList fenHistory = const [],
   }) async {
     await _ensureInitialized();
 
@@ -88,15 +90,71 @@ class PikafishEngine implements XiangqiEngine {
     return FenHelper.ucciToMove(bestMoveUcci.substring(0, 4));
   }
 
-  /// Hàm chạy bên trong Worker Isolate
-  static void _pikafishIsolateMain(List<dynamic> args) {
+  /// Suy ra danh sách nước đi UCCI từ lịch sử FEN để Pikafish nhận diện lặp nước (trường chiếu)
+  static StringList _extractUcciMoves(StringList fenHistory) {
+    final moves = <String>[];
+    for (int i = 0; i < fenHistory.length - 1; i++) {
+      final b1 = FenHelper.fenToBoard(fenHistory[i]);
+      final b2 = FenHelper.fenToBoard(fenHistory[i + 1]);
+      int? fromIdx;
+      int? toIdx;
+
+      for (int sq = 0; sq < 90; sq++) {
+        if (b1[sq] != null && b2[sq] == null) {
+          fromIdx = sq;
+        } else if (b1[sq] != b2[sq] && b2[sq] != null) {
+          toIdx = sq;
+        }
+      }
+
+      if (fromIdx != null && toIdx != null) {
+        moves.add(FenHelper.moveToUcci(Move(from: fromIdx, to: toIdx)));
+      }
+    }
+    return moves;
+  }
+
+  /// Lọc danh sách các nước đi hợp lệ KHÔNG làm lặp lại hình cờ cũ
+  static StringList _getNonRepeatingUcciMoves(
+    String currentFen,
+    StringList fenHistory,
+  ) {
+    final board = FenHelper.fenToBoard(currentFen);
+    final turn = FenHelper.getTurnFromFen(currentFen);
+    final nextSide = turn == Side.red ? Side.black : Side.red;
+
+    final seenBoards = fenHistory.map((f) => f.split(' ')[0]).toSet();
+    final safeMoves = <String>[];
+
+    for (int from = 0; from < 90; from++) {
+      final p = board[from];
+      if (p != null && p.side == turn) {
+        final targets = MoveValidator.getValidMoves(board, from);
+        for (final to in targets) {
+          final nextBoard = [...board];
+          nextBoard[to] = nextBoard[from];
+          nextBoard[from] = null;
+
+          final nextBoardPart = FenHelper.boardToFen(
+            nextBoard,
+            nextSide,
+          ).split(' ')[0];
+          if (!seenBoards.contains(nextBoardPart)) {
+            safeMoves.add(FenHelper.moveToUcci(Move(from: from, to: to)));
+          }
+        }
+      }
+    }
+    return safeMoves;
+  }
+
+  static void _pikafishIsolateMain(DynamicList args) {
     final SendPort mainSendPort = args[0];
     final String workingDir = args[1];
 
-    // Nạp thư viện C++ tương ứng với hệ điều hành
     final DynamicLibrary lib = Platform.isAndroid
         ? DynamicLibrary.open('libpikafish.so')
-        : DynamicLibrary.process(); // iOS / iPadOS biên dịch tĩnh vào app
+        : DynamicLibrary.process();
 
     final initFn = lib.lookupFunction<_PikafishInitNative, _PikafishInitDart>(
       'pikafish_init',
@@ -120,24 +178,19 @@ class PikafishEngine implements XiangqiEngine {
       return ptr.toDartString();
     }
 
-    // Khởi động C++ engine với đường dẫn chứa pikafish.nnue
     final dirPtr = workingDir.toNativeUtf8();
     initFn(dirPtr);
     malloc.free(dirPtr);
 
-    // Chờ engine báo sẵn sàng UCI
     sendCmd('uci');
     while (true) {
-      final line = readLine();
-      if (line.trim() == 'uciok') break;
+      if (readLine().trim() == 'uciok') break;
     }
 
-    // Gán đường dẫn file mạng nơ-ron NNUE
     sendCmd('setoption name EvalFile value $workingDir/pikafish.nnue');
     sendCmd('isready');
     while (true) {
-      final line = readLine();
-      if (line.trim() == 'readyok') break;
+      if (readLine().trim() == 'readyok') break;
     }
 
     final commandPort = ReceivePort();
@@ -146,13 +199,13 @@ class PikafishEngine implements XiangqiEngine {
     int lastSkillLevel = -1;
 
     commandPort.listen((dynamic message) {
-      final Map<String, dynamic> req = message;
+      final DynamicMap req = message;
       final SendPort replyPort = req['replyPort'];
       final String fen = req['fen'];
+      final StringList fenHistory = (req['fenHistory'] as List).cast<String>();
       final int skillLevel = req['skillLevel'];
       final int maxTimeMs = req['maxTimeMs'];
 
-      // Cập nhật cấp độ sức mạnh nếu người dùng vừa đổi cấp
       if (skillLevel != lastSkillLevel) {
         sendCmd('setoption name Skill Level value $skillLevel');
         sendCmd('isready');
@@ -162,9 +215,29 @@ class PikafishEngine implements XiangqiEngine {
         lastSkillLevel = skillLevel;
       }
 
-      // Gửi thế cờ hiện tại và ra lệnh tính toán
-      sendCmd('position fen $fen');
-      sendCmd('go movetime $maxTimeMs');
+      // 1. Gửi toàn bộ chuỗi nước đi từ đầu ván để Pikafish tự phát hiện trường chiếu
+      if (fenHistory.length >= 2) {
+        final ucciMoves = _extractUcciMoves(fenHistory);
+        if (ucciMoves.length == fenHistory.length - 1) {
+          sendCmd(
+            'position fen ${fenHistory.first} moves ${ucciMoves.join(' ')}',
+          );
+        } else {
+          sendCmd('position fen $fen');
+        }
+      } else {
+        sendCmd('position fen $fen');
+      }
+
+      // 2. Giới hạn searchmoves vào các nước KHÔNG lặp lại hình cờ cũ (chống chiếu dai 100%)
+      final nonRepeatingMoves = _getNonRepeatingUcciMoves(fen, fenHistory);
+      if (nonRepeatingMoves.isNotEmpty) {
+        sendCmd(
+          'go movetime $maxTimeMs searchmoves ${nonRepeatingMoves.join(' ')}',
+        );
+      } else {
+        sendCmd('go movetime $maxTimeMs');
+      }
 
       String? bestMove;
       while (true) {

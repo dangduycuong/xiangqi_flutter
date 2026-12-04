@@ -20,6 +20,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<HintRequested>(_onHintRequested);
     on<BoardFlipped>(_onBoardFlipped);
     on<SoundToggled>(_onSoundToggled);
+    on<ForceAiMoveToggled>(_onForceAiMoveToggled);
   }
 
   Future<void> _onGameStarted(
@@ -38,7 +39,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     );
     emit(initialState);
 
-    // Nếu thỏa thuận Máy đi trước -> Kích hoạt AI đánh ngay nước đầu tiên (dù máy cầm Đỏ hay Đen)
     if (!targetFirst) {
       await _triggerAiTurn(initialState, emit);
     }
@@ -54,6 +54,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     final initialState = GameState.initial(
       difficulty: state.difficulty,
       playerSide: newSide,
+      isPlayerFirst: newSide == Side.red,
       isBoardFlipped: newSide == Side.black,
       isSoundEnabled: state.isSoundEnabled,
     );
@@ -81,11 +82,72 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(state.copyWith(isSoundEnabled: nextSoundState));
   }
 
+  Future<void> _onForceAiMoveToggled(
+    ForceAiMoveToggled event,
+    Emitter<GameState> emit,
+  ) async {
+    if (state.isAiThinking) return;
+
+    // Nếu đang bật ép nước mà bấm lại -> Hủy chế độ ép và để máy tự tính tiếp
+    if (state.isForcingAiMove) {
+      final resumedState = state.copyWith(
+        isForcingAiMove: false,
+        selectedIndex: () => null,
+        validMoves: const [],
+      );
+      emit(resumedState);
+      if (resumedState.currentTurn != resumedState.playerSide) {
+        await _triggerAiTurn(resumedState, emit);
+      }
+      return;
+    }
+
+    // Nếu đang ở lượt người chơi (máy vừa đi xong 1 nước) -> Lùi lại 1 nước của máy
+    if (state.currentTurn == state.playerSide) {
+      if (state.fenHistory.length < 2) return;
+
+      SoundHelper.playMove();
+      final updatedHistory = List<String>.from(state.fenHistory)..removeLast();
+      final previousFen = updatedHistory.last;
+      final previousBoard = FenHelper.fenToBoard(previousFen);
+      final previousTurn = FenHelper.getTurnFromFen(previousFen);
+
+      GameStatus previousStatus = GameStatus.playing;
+      if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
+        previousStatus = GameStatus.check;
+      }
+
+      emit(
+        state.copyWith(
+          board: previousBoard,
+          currentTurn: previousTurn,
+          selectedIndex: () => null,
+          validMoves: const [],
+          lastMove: () => null,
+          hintMove: () => null,
+          status: previousStatus,
+          fenHistory: updatedHistory,
+          isForcingAiMove: true,
+        ),
+      );
+    } else {
+      // Nếu đang là lượt máy -> Mở khóa để người chơi tự đi thay máy
+      emit(
+        state.copyWith(
+          isForcingAiMove: true,
+          selectedIndex: () => null,
+          validMoves: const [],
+        ),
+      );
+    }
+  }
+
   Future<void> _onHintRequested(
     HintRequested event,
     Emitter<GameState> emit,
   ) async {
     if (state.isAiThinking ||
+        state.isForcingAiMove ||
         state.currentTurn != state.playerSide ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
@@ -95,7 +157,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(state.copyWith(isAiThinking: true));
     final suggestedMove = await _engine.getBestMove(
       state.fenHistory.last,
-      AiDifficulty.hard,
+      AiDifficulty.master,
+      fenHistory: state.fenHistory,
     );
 
     if (suggestedMove != null) {
@@ -122,16 +185,19 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   ) async {
     if (state.isAiThinking ||
         state.status == GameStatus.redWon ||
-        state.status == GameStatus.blackWon ||
-        state.currentTurn != state.playerSide) {
+        state.status == GameStatus.blackWon) {
       return;
     }
+
+    final canInteract =
+        state.currentTurn == state.playerSide || state.isForcingAiMove;
+    if (!canInteract) return;
 
     final tappedIndex = event.index;
     final tappedPiece = state.board[tappedIndex];
 
-    // 1. Chọn quân của người chơi (Đỏ hoặc Đen tùy phe đã chọn)
-    if (tappedPiece != null && tappedPiece.side == state.playerSide) {
+    // 1. Chọn quân thuộc phe đang có lượt đi
+    if (tappedPiece != null && tappedPiece.side == state.currentTurn) {
       SoundHelper.playMove();
       final moves = MoveValidator.getValidMoves(state.board, tappedIndex);
       emit(state.copyWith(selectedIndex: () => tappedIndex, validMoves: moves));
@@ -140,13 +206,20 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     // 2. Di chuyển quân đến ô hợp lệ
     if (state.selectedIndex != null && state.validMoves.contains(tappedIndex)) {
-      final playerMove = Move(from: state.selectedIndex!, to: tappedIndex);
-      final afterPlayerState = _applyMove(state, playerMove);
-      emit(afterPlayerState);
+      final move = Move(from: state.selectedIndex!, to: tappedIndex);
+      final wasForcingAi = state.isForcingAiMove;
 
-      if (afterPlayerState.status != GameStatus.redWon &&
-          afterPlayerState.status != GameStatus.blackWon) {
-        await _triggerAiTurn(afterPlayerState, emit);
+      final nextState = _applyMove(
+        state,
+        move,
+      ).copyWith(isForcingAiMove: false);
+      emit(nextState);
+
+      if (!wasForcingAi &&
+          nextState.currentTurn != nextState.playerSide &&
+          nextState.status != GameStatus.redWon &&
+          nextState.status != GameStatus.blackWon) {
+        await _triggerAiTurn(nextState, emit);
       }
       return;
     }
@@ -155,7 +228,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(state.copyWith(selectedIndex: () => null, validMoves: const []));
   }
 
-  /// Hàm dùng chung kích hoạt lượt tính toán của AI
   Future<void> _triggerAiTurn(
     GameState currentState,
     Emitter<GameState> emit,
@@ -166,6 +238,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     final aiMove = await _engine.getBestMove(
       currentFen,
       currentState.difficulty,
+      fenHistory: currentState.fenHistory,
     );
 
     if (aiMove != null) {
@@ -244,7 +317,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
       previousStatus = GameStatus.check;
     }
-
     emit(
       state.copyWith(
         board: previousBoard,
@@ -255,6 +327,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         hintMove: () => null,
         status: previousStatus,
         fenHistory: updatedHistory,
+        isForcingAiMove: false,
       ),
     );
   }

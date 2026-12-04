@@ -20,6 +20,14 @@ class GameStarted extends GameEvent {
   List<Object?> get props => [difficulty, playerSide, isPlayerFirst];
 }
 
+class PlayerSideChanged extends GameEvent {
+  final Side playerSide;
+  const PlayerSideChanged(this.playerSide);
+
+  @override
+  List<Object?> get props => [playerSide];
+}
+
 class SquareTapped extends GameEvent {
   final int index;
   const SquareTapped(this.index);
@@ -40,12 +48,10 @@ class DifficultyChanged extends GameEvent {
   List<Object?> get props => [difficulty];
 }
 
-/// Yêu cầu AI gợi ý nước đi tốt nhất cho người chơi
 class HintRequested extends GameEvent {
   const HintRequested();
 }
 
-/// Đảo chiều bàn cờ (Đỏ ở trên hoặc Đỏ ở dưới)
 class BoardFlipped extends GameEvent {
   const BoardFlipped();
 }
@@ -54,10 +60,7 @@ class SoundToggled extends GameEvent {
   const SoundToggled();
 }
 
-class PlayerSideChanged extends GameEvent {
-  final Side playerSide;
-  const PlayerSideChanged(this.playerSide);
-
-  @override
-  List<Object?> get props => [playerSide];
+/// Bật/tắt chế độ ép máy đi nước theo ý người dùng
+class ForceAiMoveToggled extends GameEvent {
+  const ForceAiMoveToggled();
 }

@@ -14,6 +14,11 @@ class GameScreen extends StatelessWidget {
   String _getStatusText(GameState state) {
     if (state.isAiThinking) return 'Máy đang tính toán...';
 
+    if (state.isForcingAiMove) {
+      final sideName = state.currentTurn == Side.red ? 'Quân Đỏ' : 'Quân Đen';
+      return 'ÉP NƯỚC MÁY ($sideName)';
+    }
+
     final isPlayerWon =
         (state.status == GameStatus.redWon && state.playerSide == Side.red) ||
         (state.status == GameStatus.blackWon && state.playerSide == Side.black);
@@ -98,10 +103,17 @@ class GameScreen extends StatelessWidget {
         builder: (context, state) {
           final canUndo =
               !state.isAiThinking &&
+              !state.isForcingAiMove &&
               state.fenHistory.length >= (state.isPlayerFirst ? 2 : 3);
           final canHint =
               !state.isAiThinking &&
+              !state.isForcingAiMove &&
               state.currentTurn == state.playerSide &&
+              state.status != GameStatus.redWon &&
+              state.status != GameStatus.blackWon;
+          final canForce =
+              !state.isAiThinking &&
+              state.fenHistory.length >= 2 &&
               state.status != GameStatus.redWon &&
               state.status != GameStatus.blackWon;
 
@@ -137,12 +149,13 @@ class GameScreen extends StatelessWidget {
                         Text(
                           _getStatusText(state),
                           style: TextStyle(
-                            color:
-                                state.status == GameStatus.check ||
-                                    state.status == GameStatus.redWon ||
-                                    state.status == GameStatus.blackWon
-                                ? Colors.amberAccent
-                                : Colors.white,
+                            color: state.isForcingAiMove
+                                ? Colors.lightGreenAccent
+                                : (state.status == GameStatus.check ||
+                                          state.status == GameStatus.redWon ||
+                                          state.status == GameStatus.blackWon
+                                      ? Colors.amberAccent
+                                      : Colors.white),
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -161,9 +174,16 @@ class GameScreen extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(bottom: 24, top: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                padding: const EdgeInsets.only(
+                  bottom: 24,
+                  top: 8,
+                  left: 8,
+                  right: 8,
+                ),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
                   children: [
                     ElevatedButton.icon(
                       onPressed: canUndo
@@ -175,8 +195,30 @@ class GameScreen extends StatelessWidget {
                         disabledBackgroundColor: Colors.white12,
                         disabledForegroundColor: Colors.white38,
                       ),
-                      icon: const Icon(Icons.undo),
+                      icon: const Icon(Icons.undo, size: 18),
                       label: const Text('Đi lại'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: canForce
+                          ? () => context.read<GameBloc>().add(
+                              const ForceAiMoveToggled(),
+                            )
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: state.isForcingAiMove
+                            ? Colors.green.shade700
+                            : null,
+                        foregroundColor: state.isForcingAiMove
+                            ? Colors.white
+                            : null,
+                        disabledBackgroundColor: Colors.white12,
+                        disabledForegroundColor: Colors.white38,
+                      ),
+                      icon: Icon(
+                        state.isForcingAiMove ? Icons.close : Icons.edit,
+                        size: 18,
+                      ),
+                      label: Text(state.isForcingAiMove ? 'Hủy ép' : 'Ép nước'),
                     ),
                     ElevatedButton.icon(
                       onPressed: canHint
@@ -190,14 +232,14 @@ class GameScreen extends StatelessWidget {
                         disabledBackgroundColor: Colors.white12,
                         disabledForegroundColor: Colors.white38,
                       ),
-                      icon: const Icon(Icons.lightbulb),
+                      icon: const Icon(Icons.lightbulb, size: 18),
                       label: const Text('Gợi ý'),
                     ),
                     ElevatedButton.icon(
                       onPressed: !state.isAiThinking
                           ? () => NewGameDialog.show(context, state)
                           : null,
-                      icon: const Icon(Icons.refresh),
+                      icon: const Icon(Icons.refresh, size: 18),
                       label: const Text('Ván mới'),
                     ),
                   ],

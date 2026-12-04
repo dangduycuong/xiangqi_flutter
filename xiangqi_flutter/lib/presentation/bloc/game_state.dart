@@ -11,7 +11,7 @@ class GameState extends Equatable {
   final List<Piece?> board;
   final Side currentTurn;
   final Side playerSide;
-  final bool isPlayerFirst; // 1. Khai báo thuộc tính
+  final bool isPlayerFirst;
   final int? selectedIndex;
   final List<int> validMoves;
   final Move? lastMove;
@@ -22,12 +22,13 @@ class GameState extends Equatable {
   final AiDifficulty difficulty;
   final bool isBoardFlipped;
   final bool isSoundEnabled;
+  final bool isForcingAiMove;
 
   const GameState({
     required this.board,
     required this.currentTurn,
     this.playerSide = Side.red,
-    this.isPlayerFirst = true, // 2. Thêm vào constructor
+    this.isPlayerFirst = true,
     this.selectedIndex,
     this.validMoves = const [],
     this.lastMove,
@@ -38,6 +39,7 @@ class GameState extends Equatable {
     this.difficulty = AiDifficulty.medium,
     this.isBoardFlipped = false,
     this.isSoundEnabled = true,
+    this.isForcingAiMove = false,
   });
 
   factory GameState.initial({
@@ -64,6 +66,7 @@ class GameState extends Equatable {
       difficulty: difficulty,
       isBoardFlipped: isBoardFlipped,
       isSoundEnabled: isSoundEnabled,
+      isForcingAiMove: false,
     );
   }
 
@@ -71,7 +74,7 @@ class GameState extends Equatable {
     List<Piece?>? board,
     Side? currentTurn,
     Side? playerSide,
-    bool? isPlayerFirst, // 3. Thêm vào copyWith
+    bool? isPlayerFirst,
     int? Function()? selectedIndex,
     List<int>? validMoves,
     Move? Function()? lastMove,
@@ -82,6 +85,7 @@ class GameState extends Equatable {
     AiDifficulty? difficulty,
     bool? isBoardFlipped,
     bool? isSoundEnabled,
+    bool? isForcingAiMove,
   }) {
     return GameState(
       board: board ?? this.board,
@@ -100,6 +104,7 @@ class GameState extends Equatable {
       difficulty: difficulty ?? this.difficulty,
       isBoardFlipped: isBoardFlipped ?? this.isBoardFlipped,
       isSoundEnabled: isSoundEnabled ?? this.isSoundEnabled,
+      isForcingAiMove: isForcingAiMove ?? this.isForcingAiMove,
     );
   }
 
@@ -108,7 +113,7 @@ class GameState extends Equatable {
     board,
     currentTurn,
     playerSide,
-    isPlayerFirst, // 4. Thêm vào props của Equatable
+    isPlayerFirst,
     selectedIndex,
     validMoves,
     lastMove,
@@ -119,5 +124,6 @@ class GameState extends Equatable {
     difficulty,
     isBoardFlipped,
     isSoundEnabled,
+    isForcingAiMove,
   ];
 }

@@ -245,7 +245,9 @@ class GameScreen extends StatelessWidget {
                   children: [
                     ElevatedButton.icon(
                       onPressed: canUndo
-                          ? () => context.read().add(const UndoRequested())
+                          ? () => context.read<GameBloc>().add(
+                              const UndoRequested(),
+                            )
                           : null,
                       style: ElevatedButton.styleFrom(
                         disabledBackgroundColor: Colors.white12,
@@ -257,8 +259,9 @@ class GameScreen extends StatelessWidget {
                     if (!isTwoPlayers) ...[
                       ElevatedButton.icon(
                         onPressed: canForce
-                            ? () =>
-                                  context.read().add(const ForceAiMoveToggled())
+                            ? () => context.read<GameBloc>().add(
+                                const ForceAiMoveToggled(),
+                              )
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: state.isForcingAiMove
@@ -280,7 +283,9 @@ class GameScreen extends StatelessWidget {
                       ),
                       ElevatedButton.icon(
                         onPressed: canHint
-                            ? () => context.read().add(const HintRequested())
+                            ? () => context.read<GameBloc>().add(
+                                const HintRequested(),
+                              )
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.amber.shade700,

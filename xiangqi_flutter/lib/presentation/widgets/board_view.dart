@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/constants/board_constants.dart';
+import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
@@ -15,6 +16,10 @@ class BoardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isTwoPlayers = state.gameMode == GameMode.twoPlayers;
+    // Phe nằm ở nửa trên bàn cờ (mặc định là Đen; nếu đảo chiều bàn cờ thì là Đỏ)
+    final topSide = state.isBoardFlipped ? Side.red : Side.black;
+
     return AspectRatio(
       aspectRatio: 9 / 10,
       child: LayoutBuilder(
@@ -86,6 +91,7 @@ class BoardView extends StatelessWidget {
                             piece: piece,
                             isSelected: isSelected,
                             size: pieceSize,
+                            isUpsideDown: isTwoPlayers && piece.side == topSide,
                           ),
                         if (isLastTo)
                           IgnorePointer(

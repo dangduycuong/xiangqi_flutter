@@ -102,7 +102,11 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
   image_path: "assets/icon/app_icon.png"
-  remove_alpha_ios: true # Bắt buộc với App Store / iPadOS để tránh lỗi nền đen
-  adaptive_icon_background: "#3E2716" # Màu nền gỗ cho icon tròn/vuông trên Android
+  remove_alpha_ios: true
+  adaptive_icon_background: "#3E2716"
   adaptive_icon_foreground: "assets/icon/app_icon.png"
+

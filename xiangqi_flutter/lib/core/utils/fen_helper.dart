@@ -93,8 +93,12 @@ class FenHelper {
     return Move(from: from, to: to);
   }
 
-  /// Dịch object Move thành chuỗi gửi cho Engine AI
+  /// Chuyển đổi đối tượng Move (from, to) sang chuỗi UCCI (ví dụ: h2e2)
   static String moveToUcci(Move move) {
-    return '${indexToUcciSquare(move.from)}${indexToUcciSquare(move.to)}';
+    final fromCol = String.fromCharCode('a'.codeUnitAt(0) + (move.from % 9));
+    final fromRow = 9 - (move.from ~/ 9);
+    final toCol = String.fromCharCode('a'.codeUnitAt(0) + (move.to % 9));
+    final toRow = 9 - (move.to ~/ 9);
+    return '$fromCol$fromRow$toCol$toRow';
   }
 }

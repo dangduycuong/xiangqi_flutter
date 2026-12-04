@@ -7,7 +7,21 @@ import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
 enum GameStatus { playing, check, redWon, blackWon }
 
+enum GameMode { vsAi, twoPlayers }
+
+enum TimeLimit {
+  unlimited(seconds: 0, label: 'Không giới hạn'),
+  min10(seconds: 600, label: '10 phút'),
+  min15(seconds: 900, label: '15 phút'),
+  min30(seconds: 1800, label: '30 phút');
+
+  final int seconds;
+  final String label;
+  const TimeLimit({required this.seconds, required this.label});
+}
+
 class GameState extends Equatable {
+  final GameMode gameMode;
   final List<Piece?> board;
   final Side currentTurn;
   final Side playerSide;
@@ -23,8 +37,12 @@ class GameState extends Equatable {
   final bool isBoardFlipped;
   final bool isSoundEnabled;
   final bool isForcingAiMove;
+  final TimeLimit timeLimit;
+  final int redSecondsLeft;
+  final int blackSecondsLeft;
 
   const GameState({
+    this.gameMode = GameMode.vsAi,
     required this.board,
     required this.currentTurn,
     this.playerSide = Side.red,
@@ -40,14 +58,19 @@ class GameState extends Equatable {
     this.isBoardFlipped = false,
     this.isSoundEnabled = true,
     this.isForcingAiMove = false,
+    this.timeLimit = TimeLimit.unlimited,
+    this.redSecondsLeft = 0,
+    this.blackSecondsLeft = 0,
   });
 
   factory GameState.initial({
+    GameMode gameMode = GameMode.vsAi,
     AiDifficulty difficulty = AiDifficulty.medium,
     Side playerSide = Side.red,
     bool isPlayerFirst = true,
     bool isBoardFlipped = false,
     bool isSoundEnabled = true,
+    TimeLimit timeLimit = TimeLimit.unlimited,
   }) {
     final firstSide = isPlayerFirst
         ? playerSide
@@ -58,6 +81,7 @@ class GameState extends Equatable {
         : BoardConstants.initialFenBlackFirst;
 
     return GameState(
+      gameMode: gameMode,
       board: FenHelper.fenToBoard(initialFen),
       currentTurn: firstSide,
       playerSide: playerSide,
@@ -67,10 +91,14 @@ class GameState extends Equatable {
       isBoardFlipped: isBoardFlipped,
       isSoundEnabled: isSoundEnabled,
       isForcingAiMove: false,
+      timeLimit: timeLimit,
+      redSecondsLeft: timeLimit.seconds,
+      blackSecondsLeft: timeLimit.seconds,
     );
   }
 
   GameState copyWith({
+    GameMode? gameMode,
     List<Piece?>? board,
     Side? currentTurn,
     Side? playerSide,
@@ -86,8 +114,12 @@ class GameState extends Equatable {
     bool? isBoardFlipped,
     bool? isSoundEnabled,
     bool? isForcingAiMove,
+    TimeLimit? timeLimit,
+    int? redSecondsLeft,
+    int? blackSecondsLeft,
   }) {
     return GameState(
+      gameMode: gameMode ?? this.gameMode,
       board: board ?? this.board,
       currentTurn: currentTurn ?? this.currentTurn,
       playerSide: playerSide ?? this.playerSide,
@@ -105,11 +137,15 @@ class GameState extends Equatable {
       isBoardFlipped: isBoardFlipped ?? this.isBoardFlipped,
       isSoundEnabled: isSoundEnabled ?? this.isSoundEnabled,
       isForcingAiMove: isForcingAiMove ?? this.isForcingAiMove,
+      timeLimit: timeLimit ?? this.timeLimit,
+      redSecondsLeft: redSecondsLeft ?? this.redSecondsLeft,
+      blackSecondsLeft: blackSecondsLeft ?? this.blackSecondsLeft,
     );
   }
 
   @override
   List<Object?> get props => [
+    gameMode,
     board,
     currentTurn,
     playerSide,
@@ -125,5 +161,8 @@ class GameState extends Equatable {
     isBoardFlipped,
     isSoundEnabled,
     isForcingAiMove,
+    timeLimit,
+    redSecondsLeft,
+    blackSecondsLeft,
   ];
 }

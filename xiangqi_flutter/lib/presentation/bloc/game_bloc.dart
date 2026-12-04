@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/core/utils/sound_helper.dart';
@@ -10,6 +12,7 @@ import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
 class GameBloc extends Bloc<GameEvent, GameState> {
   final XiangqiEngine _engine;
+  Timer? _clockTimer;
 
   GameBloc({required this._engine}) : super(GameState.initial()) {
     on<GameStarted>(_onGameStarted);
@@ -21,25 +24,77 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<BoardFlipped>(_onBoardFlipped);
     on<SoundToggled>(_onSoundToggled);
     on<ForceAiMoveToggled>(_onForceAiMoveToggled);
+    on<TimerTicked>(_onTimerTicked);
+  }
+
+  @override
+  Future<void> close() {
+    _clockTimer?.cancel();
+    return super.close();
+  }
+
+  void _startClockIfNeeded(TimeLimit limit) {
+    _clockTimer?.cancel();
+    if (limit == TimeLimit.unlimited) return;
+
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      add(const TimerTicked());
+    });
+  }
+
+  void _onTimerTicked(TimerTicked event, Emitter<GameState> emit) {
+    if (state.timeLimit == TimeLimit.unlimited ||
+        state.status == GameStatus.redWon ||
+        state.status == GameStatus.blackWon) {
+      _clockTimer?.cancel();
+      return;
+    }
+
+    if (state.currentTurn == Side.red) {
+      final nextRed = state.redSecondsLeft - 1;
+      if (nextRed <= 0) {
+        _clockTimer?.cancel();
+        SoundHelper.playCaptureOrCheck();
+        emit(state.copyWith(redSecondsLeft: 0, status: GameStatus.blackWon));
+      } else {
+        emit(state.copyWith(redSecondsLeft: nextRed));
+      }
+    } else {
+      final nextBlack = state.blackSecondsLeft - 1;
+      if (nextBlack <= 0) {
+        _clockTimer?.cancel();
+        SoundHelper.playCaptureOrCheck();
+        emit(state.copyWith(blackSecondsLeft: 0, status: GameStatus.redWon));
+      } else {
+        emit(state.copyWith(blackSecondsLeft: nextBlack));
+      }
+    }
   }
 
   Future<void> _onGameStarted(
     GameStarted event,
     Emitter<GameState> emit,
   ) async {
+    final targetMode = event.gameMode ?? state.gameMode;
     final targetSide = event.playerSide ?? state.playerSide;
     final targetFirst = event.isPlayerFirst ?? state.isPlayerFirst;
+    final targetTimeLimit = event.timeLimit ?? state.timeLimit;
 
     final initialState = GameState.initial(
+      gameMode: targetMode,
       difficulty: event.difficulty ?? state.difficulty,
       playerSide: targetSide,
       isPlayerFirst: targetFirst,
-      isBoardFlipped: targetSide == Side.black,
+      isBoardFlipped: targetMode == GameMode.vsAi
+          ? (targetSide == Side.black)
+          : false,
       isSoundEnabled: state.isSoundEnabled,
+      timeLimit: targetTimeLimit,
     );
     emit(initialState);
+    _startClockIfNeeded(targetTimeLimit);
 
-    if (!targetFirst) {
+    if (targetMode == GameMode.vsAi && !targetFirst) {
       await _triggerAiTurn(initialState, emit);
     }
   }
@@ -52,15 +107,18 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     final newSide = event.playerSide;
     final initialState = GameState.initial(
+      gameMode: state.gameMode,
       difficulty: state.difficulty,
       playerSide: newSide,
       isPlayerFirst: newSide == Side.red,
       isBoardFlipped: newSide == Side.black,
       isSoundEnabled: state.isSoundEnabled,
+      timeLimit: state.timeLimit,
     );
     emit(initialState);
+    _startClockIfNeeded(state.timeLimit);
 
-    if (newSide == Side.black) {
+    if (state.gameMode == GameMode.vsAi && newSide == Side.black) {
       await _triggerAiTurn(initialState, emit);
     }
   }
@@ -86,9 +144,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     ForceAiMoveToggled event,
     Emitter<GameState> emit,
   ) async {
-    if (state.isAiThinking) return;
+    if (state.gameMode == GameMode.twoPlayers || state.isAiThinking) return;
 
-    // Nếu đang bật ép nước mà bấm lại -> Hủy chế độ ép và để máy tự tính tiếp
     if (state.isForcingAiMove) {
       final resumedState = state.copyWith(
         isForcingAiMove: false,
@@ -102,7 +159,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       return;
     }
 
-    // Nếu đang ở lượt người chơi (máy vừa đi xong 1 nước) -> Lùi lại 1 nước của máy
     if (state.currentTurn == state.playerSide) {
       if (state.fenHistory.length < 2) return;
 
@@ -131,7 +187,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         ),
       );
     } else {
-      // Nếu đang là lượt máy -> Mở khóa để người chơi tự đi thay máy
       emit(
         state.copyWith(
           isForcingAiMove: true,
@@ -148,9 +203,12 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   ) async {
     if (state.isAiThinking ||
         state.isForcingAiMove ||
-        state.currentTurn != state.playerSide ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
+      return;
+    }
+    if (state.gameMode == GameMode.vsAi &&
+        state.currentTurn != state.playerSide) {
       return;
     }
 
@@ -190,7 +248,9 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
 
     final canInteract =
-        state.currentTurn == state.playerSide || state.isForcingAiMove;
+        state.gameMode == GameMode.twoPlayers ||
+        state.currentTurn == state.playerSide ||
+        state.isForcingAiMove;
     if (!canInteract) return;
 
     final tappedIndex = event.index;
@@ -215,10 +275,15 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       ).copyWith(isForcingAiMove: false);
       emit(nextState);
 
-      if (!wasForcingAi &&
-          nextState.currentTurn != nextState.playerSide &&
-          nextState.status != GameStatus.redWon &&
-          nextState.status != GameStatus.blackWon) {
+      if (nextState.status == GameStatus.redWon ||
+          nextState.status == GameStatus.blackWon) {
+        _clockTimer?.cancel();
+        return;
+      }
+
+      if (state.gameMode == GameMode.vsAi &&
+          !wasForcingAi &&
+          nextState.currentTurn != nextState.playerSide) {
         await _triggerAiTurn(nextState, emit);
       }
       return;
@@ -243,8 +308,13 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     if (aiMove != null) {
       final afterAiState = _applyMove(currentState, aiMove);
+      if (afterAiState.status == GameStatus.redWon ||
+          afterAiState.status == GameStatus.blackWon) {
+        _clockTimer?.cancel();
+      }
       emit(afterAiState.copyWith(isAiThinking: false));
     } else {
+      _clockTimer?.cancel();
       emit(
         currentState.copyWith(
           isAiThinking: false,
@@ -262,12 +332,10 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     final nextBoard = List<Piece?>.from(currentState.board);
     nextBoard[move.to] = movingPiece;
     nextBoard[move.from] = null;
-
     final nextTurn = currentState.currentTurn == Side.red
         ? Side.black
         : Side.red;
     final nextFen = FenHelper.boardToFen(nextBoard, nextTurn);
-
     GameStatus nextStatus = GameStatus.playing;
     if (MoveValidator.isCheckmate(nextBoard, nextTurn)) {
       nextStatus = currentState.currentTurn == Side.red
@@ -282,7 +350,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     } else {
       SoundHelper.playMove();
     }
-
     return currentState.copyWith(
       board: nextBoard,
       currentTurn: nextTurn,
@@ -296,9 +363,20 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   }
 
   void _onUndoRequested(UndoRequested event, Emitter<GameState> emit) {
-    final minHistoryLength = state.isPlayerFirst ? 2 : 3;
-    if (state.isAiThinking || state.fenHistory.length < minHistoryLength)
+    if (state.isAiThinking) return;
+
+    // Chế độ 2 người chơi: Chỉ cần có ít nhất 1 nước đi (fenHistory >= 2) là lùi 1 nước
+    if (state.gameMode == GameMode.twoPlayers) {
+      if (state.fenHistory.length < 2) return;
+      SoundHelper.playMove();
+      final updatedHistory = List<String>.from(state.fenHistory)..removeLast();
+      _restoreFromHistory(updatedHistory, emit);
       return;
+    }
+
+    // Chế độ Đấu với Máy: Lùi 2 nước để trả về đúng lượt người chơi
+    final minHistoryLength = state.isPlayerFirst ? 2 : 3;
+    if (state.fenHistory.length < minHistoryLength) return;
 
     SoundHelper.playMove();
     final updatedHistory = List<String>.from(state.fenHistory);
@@ -309,10 +387,16 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       updatedHistory.removeLast();
     }
 
+    _restoreFromHistory(updatedHistory, emit);
+  }
+
+  void _restoreFromHistory(
+    List<String> updatedHistory,
+    Emitter<GameState> emit,
+  ) {
     final previousFen = updatedHistory.last;
     final previousBoard = FenHelper.fenToBoard(previousFen);
     final previousTurn = FenHelper.getTurnFromFen(previousFen);
-
     GameStatus previousStatus = GameStatus.playing;
     if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
       previousStatus = GameStatus.check;
@@ -330,5 +414,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         isForcingAiMove: false,
       ),
     );
+    _startClockIfNeeded(state.timeLimit);
   }
 }

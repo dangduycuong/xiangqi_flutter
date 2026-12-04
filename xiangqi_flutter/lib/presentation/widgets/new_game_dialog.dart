@@ -26,14 +26,18 @@ class NewGameDialog extends StatefulWidget {
 }
 
 class _NewGameDialogState extends State<NewGameDialog> {
+  late GameMode _selectedMode;
   late Side _selectedSide;
   late bool _isPlayerFirst;
+  late TimeLimit _selectedTimeLimit;
 
   @override
   void initState() {
     super.initState();
+    _selectedMode = widget.currentState.gameMode;
     _selectedSide = widget.currentState.playerSide;
     _isPlayerFirst = widget.currentState.isPlayerFirst;
+    _selectedTimeLimit = widget.currentState.timeLimit;
   }
 
   @override
@@ -44,52 +48,127 @@ class _NewGameDialogState extends State<NewGameDialog> {
         'Thiết lập ván mới',
         style: TextStyle(color: Colors.amber.shade100),
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '1. Bạn cầm quân màu gì?',
-            style: TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              ChoiceChip(
-                label: const Text('Quân Đỏ'),
-                selected: _selectedSide == Side.red,
-                onSelected: (_) => setState(() => _selectedSide = Side.red),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '1. Chế độ chơi:',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Đấu với Máy'),
+                  selected: _selectedMode == GameMode.vsAi,
+                  onSelected: (_) =>
+                      setState(() => _selectedMode = GameMode.vsAi),
+                ),
+                ChoiceChip(
+                  label: const Text('2 Người chơi'),
+                  selected: _selectedMode == GameMode.twoPlayers,
+                  onSelected: (_) =>
+                      setState(() => _selectedMode = GameMode.twoPlayers),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_selectedMode == GameMode.vsAi) ...[
+              const Text(
+                '2. Bạn cầm quân màu gì?',
+                style: TextStyle(color: Colors.white70),
               ),
-              const SizedBox(width: 12),
-              ChoiceChip(
-                label: const Text('Quân Đen'),
-                selected: _selectedSide == Side.black,
-                onSelected: (_) => setState(() => _selectedSide = Side.black),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Quân Đỏ'),
+                    selected: _selectedSide == Side.red,
+                    onSelected: (_) => setState(() => _selectedSide = Side.red),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Quân Đen'),
+                    selected: _selectedSide == Side.black,
+                    onSelected: (_) =>
+                        setState(() => _selectedSide = Side.black),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                '3. Thỏa thuận ai đi trước?',
+                style: TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Bạn đi trước'),
+                    selected: _isPlayerFirst,
+                    onSelected: (_) => setState(() => _isPlayerFirst = true),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Máy đi trước'),
+                    selected: !_isPlayerFirst,
+                    onSelected: (_) => setState(() => _isPlayerFirst = false),
+                  ),
+                ],
+              ),
+            ] else ...[
+              const Text(
+                '2. Phe đi trước:',
+                style: TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Đỏ đi trước'),
+                    selected: _selectedSide == Side.red,
+                    onSelected: (_) => setState(() {
+                      _selectedSide = Side.red;
+                      _isPlayerFirst = true;
+                    }),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Đen đi trước'),
+                    selected: _selectedSide == Side.black,
+                    onSelected: (_) => setState(() {
+                      _selectedSide = Side.black;
+                      _isPlayerFirst = true;
+                    }),
+                  ),
+                ],
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            '2. Thỏa thuận ai đi trước?',
-            style: TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              ChoiceChip(
-                label: const Text('Bạn đi trước'),
-                selected: _isPlayerFirst,
-                onSelected: (_) => setState(() => _isPlayerFirst = true),
-              ),
-              const SizedBox(width: 12),
-              ChoiceChip(
-                label: const Text('Máy đi trước'),
-                selected: !_isPlayerFirst,
-                onSelected: (_) => setState(() => _isPlayerFirst = false),
-              ),
-            ],
-          ),
-        ],
+            const SizedBox(height: 16),
+            const Text(
+              'Thời gian mỗi bên (tùy chọn):',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: TimeLimit.values
+                  .map(
+                    (limit) => ChoiceChip(
+                      label: Text(limit.label),
+                      selected: _selectedTimeLimit == limit,
+                      onSelected: (_) =>
+                          setState(() => _selectedTimeLimit = limit),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -105,8 +184,12 @@ class _NewGameDialogState extends State<NewGameDialog> {
             Navigator.pop(context);
             context.read<GameBloc>().add(
               GameStarted(
+                gameMode: _selectedMode,
                 playerSide: _selectedSide,
-                isPlayerFirst: _isPlayerFirst,
+                isPlayerFirst: _selectedMode == GameMode.twoPlayers
+                    ? true
+                    : _isPlayerFirst,
+                timeLimit: _selectedTimeLimit,
               ),
             );
           },

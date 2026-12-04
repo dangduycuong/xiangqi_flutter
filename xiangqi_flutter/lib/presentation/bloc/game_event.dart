@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
 abstract class GameEvent extends Equatable {
   const GameEvent();
@@ -10,14 +11,28 @@ abstract class GameEvent extends Equatable {
 }
 
 class GameStarted extends GameEvent {
+  final GameMode? gameMode;
   final AiDifficulty? difficulty;
   final Side? playerSide;
   final bool? isPlayerFirst;
+  final TimeLimit? timeLimit;
 
-  const GameStarted({this.difficulty, this.playerSide, this.isPlayerFirst});
+  const GameStarted({
+    this.gameMode,
+    this.difficulty,
+    this.playerSide,
+    this.isPlayerFirst,
+    this.timeLimit,
+  });
 
   @override
-  List<Object?> get props => [difficulty, playerSide, isPlayerFirst];
+  List<Object?> get props => [
+    gameMode,
+    difficulty,
+    playerSide,
+    isPlayerFirst,
+    timeLimit,
+  ];
 }
 
 class PlayerSideChanged extends GameEvent {
@@ -60,7 +75,11 @@ class SoundToggled extends GameEvent {
   const SoundToggled();
 }
 
-/// Bật/tắt chế độ ép máy đi nước theo ý người dùng
 class ForceAiMoveToggled extends GameEvent {
   const ForceAiMoveToggled();
+}
+
+/// Sự kiện đếm ngược đồng hồ mỗi giây
+class TimerTicked extends GameEvent {
+  const TimerTicked();
 }

@@ -17,8 +17,13 @@ typedef PieceList = List<Piece>;
 
 class BoardEditorScreen extends StatefulWidget {
   final AppLanguage language;
+  final VoidCallback? onPlayStarted;
 
-  const BoardEditorScreen({super.key, required this.language});
+  const BoardEditorScreen({
+    super.key,
+    required this.language,
+    this.onPlayStarted,
+  });
 
   @override
   State<BoardEditorScreen> createState() => _BoardEditorScreenState();
@@ -26,7 +31,7 @@ class BoardEditorScreen extends StatefulWidget {
 
 class _BoardEditorScreenState extends State<BoardEditorScreen> {
   late BoardGrid _board;
-  Piece? _selectedBrush; // Quân đang chọn ở khay dưới để chấm lên bàn cờ (null = cục tẩy xóa quân)
+  Piece? _selectedBrush;
   Side _firstTurn = Side.red;
 
   static const PieceList _redPalette = [
@@ -55,7 +60,6 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
     _clearToOnlyGenerals();
   }
 
-  /// Đặt sẵn 2 Tướng ở vị trí chuẩn để người chơi tiện xếp các quân xung quanh
   void _clearToOnlyGenerals() {
     setState(() {
       _board = List.filled(BoardConstants.totalSquares, null);
@@ -86,10 +90,8 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
     SoundHelper.playMove();
     setState(() {
       if (_selectedBrush == null) {
-        // Đang chọn Cục tẩy -> Xóa quân tại ô này
         _board[index] = null;
       } else {
-        // Nếu bấm lại đúng quân giống hệt đang nằm ở ô này -> Xóa quân cho tiện
         final existing = _board[index];
         if (existing != null &&
             existing.side == _selectedBrush!.side &&
@@ -98,7 +100,6 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
           return;
         }
 
-        // Nếu đang đặt Tướng -> Tự động xóa Tướng cũ cùng màu (mỗi bên chỉ có 1 Tướng)
         if (_selectedBrush!.type == PieceType.general) {
           for (int i = 0; i < 90; i++) {
             if (_board[i]?.type == PieceType.general &&
@@ -141,6 +142,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
 
     context.read<GameBloc>().add(PuzzleStarted(customPuzzle));
     Navigator.pop(context);
+    widget.onPlayStarted?.call();
   }
 
   Future<void> _showSaveDialog(AppStrings s) async {
@@ -252,7 +254,6 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Chọn phe đi trước
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
               child: Row(
@@ -294,8 +295,6 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                 ],
               ),
             ),
-
-            // Bàn cờ xếp quân
             Expanded(
               child: Center(
                 child: Padding(
@@ -351,7 +350,6 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                 ),
               ),
             ),
-            // Khay chọn quân cờ Đỏ / Đen & Cục tẩy
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
               color: const Color(0xFF2C1E12),

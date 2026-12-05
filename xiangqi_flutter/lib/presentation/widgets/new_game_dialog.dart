@@ -10,16 +10,21 @@ typedef BoolCallback = ValueChanged<bool>;
 
 class NewGameDialog extends StatefulWidget {
   final GameState currentState;
+  final VoidCallback? onStarted;
 
-  const NewGameDialog({super.key, required this.currentState});
+  const NewGameDialog({super.key, required this.currentState, this.onStarted});
 
-  static Future<void> show(BuildContext context, GameState currentState) {
+  static Future<void> show(
+    BuildContext context,
+    GameState currentState, {
+    VoidCallback? onStarted,
+  }) {
     final bloc = context.read<GameBloc>();
     return showDialog(
       context: context,
       builder: (_) => BlocProvider.value(
         value: bloc,
-        child: NewGameDialog(currentState: currentState),
+        child: NewGameDialog(currentState: currentState, onStarted: onStarted),
       ),
     );
   }
@@ -240,6 +245,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
                 timeLimit: _selectedTimeLimit,
               ),
             );
+            widget.onStarted?.call();
           },
           child: Text(s.start),
         ),

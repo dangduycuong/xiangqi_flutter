@@ -233,4 +233,108 @@ class AppStrings {
     (AppLanguage.zhHant, 15) => '四級：象棋大師',
     (AppLanguage.zhHant, _) => '五級：特級大師',
   };
+  String get endgamePuzzles => switch (lang) {
+    AppLanguage.vi => 'Kho Cờ Thế',
+    AppLanguage.en => 'Endgame Puzzles',
+    AppLanguage.zhHans => '残局闯关',
+    AppLanguage.zhHant => '殘局闖關',
+  };
+
+  String get puzzleEasy => switch (lang) {
+    AppLanguage.vi => 'Cơ bản',
+    AppLanguage.en => 'Basic',
+    AppLanguage.zhHans => '入门',
+    AppLanguage.zhHant => '入門',
+  };
+
+  String get puzzleMedium => switch (lang) {
+    AppLanguage.vi => 'Trung cấp',
+    AppLanguage.en => 'Intermediate',
+    AppLanguage.zhHans => '进阶',
+    AppLanguage.zhHant => '進階',
+  };
+
+  String get puzzleHard => switch (lang) {
+    AppLanguage.vi => 'Cao cấp',
+    AppLanguage.en => 'Master',
+    AppLanguage.zhHans => '江湖名局',
+    AppLanguage.zhHant => '江湖名局',
+  };
+
+  String get puzzleSolved => switch (lang) {
+    AppLanguage.vi => 'GIẢI THẾ THÀNH CÔNG!',
+    AppLanguage.en => 'PUZZLE SOLVED!',
+    AppLanguage.zhHans => '破局成功！',
+    AppLanguage.zhHant => '破局成功！',
+  };
+
+  String get nextPuzzle => switch (lang) {
+    AppLanguage.vi => 'Thế tiếp theo',
+    AppLanguage.en => 'Next Puzzle',
+    AppLanguage.zhHans => '下一关',
+    AppLanguage.zhHant => '下一關',
+  };
+  String get customBoardEditor => switch (lang) {
+    AppLanguage.vi => 'Xếp bàn cờ',
+    AppLanguage.en => 'Board Editor',
+    AppLanguage.zhHans => '自定义摆棋',
+    AppLanguage.zhHant => '自定義擺棋',
+  };
+
+  String get myCustomPuzzles => switch (lang) {
+    AppLanguage.vi => 'Thế cờ của tôi',
+    AppLanguage.en => 'My Puzzles',
+    AppLanguage.zhHans => '我的残局',
+    AppLanguage.zhHant => '我的殘局',
+  };
+
+  String get clearBoard => switch (lang) {
+    AppLanguage.vi => 'Xóa trống',
+    AppLanguage.en => 'Clear',
+    AppLanguage.zhHans => '清空',
+    AppLanguage.zhHant => '清空',
+  };
+
+  String get resetBoard => switch (lang) {
+    AppLanguage.vi => 'Xếp đủ quân',
+    AppLanguage.en => 'Full Board',
+    AppLanguage.zhHans => '初始阵型',
+    AppLanguage.zhHant => '初始陣型',
+  };
+
+  String get savePuzzle => switch (lang) {
+    AppLanguage.vi => 'Lưu thế cờ',
+    AppLanguage.en => 'Save Puzzle',
+    AppLanguage.zhHans => '保存残局',
+    AppLanguage.zhHant => '保存殘局',
+  };
+
+  String get playNow => switch (lang) {
+    AppLanguage.vi => 'Giải ngay',
+    AppLanguage.en => 'Play Now',
+    AppLanguage.zhHans => '立即挑战',
+    AppLanguage.zhHant => '立即挑戰',
+  };
+
+  String get puzzleNameHint => switch (lang) {
+    AppLanguage.vi => 'Nhập tên thế cờ...',
+    AppLanguage.en => 'Enter puzzle name...',
+    AppLanguage.zhHans => '输入残局名称...',
+    AppLanguage.zhHant => '輸入殘局名稱...',
+  };
+
+  String get missingGeneralsError => switch (lang) {
+    AppLanguage.vi => 'Bàn cờ phải có đủ cả Tướng Đỏ và Tướng Đen!',
+    AppLanguage.en => 'Both Red and Black Generals are required!',
+    AppLanguage.zhHans => '棋盘上必须同时有红帅和黑将！',
+    AppLanguage.zhHant => '棋盤上必須同時有紅帥和黑將！',
+  };
+
+  String get noCustomPuzzlesYet => switch (lang) {
+    AppLanguage.vi => 'Chưa có thế cờ tự tạo nào. Hãy bấm "Xếp bàn cờ" để tạo!',
+    AppLanguage.en =>
+      'No custom puzzles yet. Tap "Board Editor" to create one!',
+    AppLanguage.zhHans => '暂无自定义残局，点击“自定义摆棋”创建！',
+    AppLanguage.zhHant => '暫無自定義殘局，點擊「自定義擺棋」創建！',
+  };
 }

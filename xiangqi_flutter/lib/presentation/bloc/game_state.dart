@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:xiangqi_flutter/core/constants/board_constants.dart';
+import 'package:xiangqi_flutter/core/constants/puzzle_constants.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
@@ -46,6 +47,7 @@ class GameState extends Equatable {
   final int redSecondsLeft;
   final int blackSecondsLeft;
   final AppLanguage language;
+  final XiangqiPuzzle? activePuzzle;
 
   const GameState({
     this.gameMode = GameMode.vsAi,
@@ -68,6 +70,7 @@ class GameState extends Equatable {
     this.redSecondsLeft = 0,
     this.blackSecondsLeft = 0,
     this.language = AppLanguage.vi,
+    this.activePuzzle,
   });
 
   factory GameState.initial({
@@ -103,6 +106,7 @@ class GameState extends Equatable {
       redSecondsLeft: timeLimit.seconds,
       blackSecondsLeft: timeLimit.seconds,
       language: language,
+      activePuzzle: null,
     );
   }
 
@@ -127,6 +131,7 @@ class GameState extends Equatable {
     int? redSecondsLeft,
     int? blackSecondsLeft,
     AppLanguage? language,
+    XiangqiPuzzle? Function()? activePuzzle,
   }) {
     return GameState(
       gameMode: gameMode ?? this.gameMode,
@@ -151,6 +156,7 @@ class GameState extends Equatable {
       redSecondsLeft: redSecondsLeft ?? this.redSecondsLeft,
       blackSecondsLeft: blackSecondsLeft ?? this.blackSecondsLeft,
       language: language ?? this.language,
+      activePuzzle: activePuzzle != null ? activePuzzle() : this.activePuzzle,
     );
   }
 
@@ -176,5 +182,6 @@ class GameState extends Equatable {
     redSecondsLeft,
     blackSecondsLeft,
     language,
+    activePuzzle,
   ];
 }

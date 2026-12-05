@@ -78,6 +78,8 @@ class GameScreen extends StatelessWidget {
         final s = AppStrings(state.language);
         final isTwoPlayers = state.gameMode == GameMode.twoPlayers;
         final isPuzzleMode = state.activePuzzle != null;
+        final isSystemPuzzle = isPuzzleMode && !state.activePuzzle!.isCustom;
+
         final isPuzzleSolved =
             isPuzzleMode && state.status == GameStatus.redWon;
         final nextPuzzle = isPuzzleSolved
@@ -103,7 +105,7 @@ class GameScreen extends StatelessWidget {
             state.status != GameStatus.blackWon;
         final canForce =
             !state.isAiThinking &&
-            !isPuzzleMode &&
+            !isSystemPuzzle &&
             state.fenHistory.length >= 2 &&
             state.status != GameStatus.redWon &&
             state.status != GameStatus.blackWon;
@@ -234,7 +236,7 @@ class GameScreen extends StatelessWidget {
                             const BoardFlipped(),
                           ),
                         ),
-                        if (!isTwoPlayers && !isPuzzleMode)
+                        if (!isTwoPlayers && !isSystemPuzzle)
                           PopupMenuButton(
                             icon: const Icon(
                               Icons.military_tech_rounded,
@@ -308,7 +310,9 @@ class GameScreen extends StatelessWidget {
                       children: [
                         Text(
                           isPuzzleMode
-                              ? '${s.endgamePuzzles}: ${state.activePuzzle!.title(state.language)}'
+                              ? (state.activePuzzle!.isCustom
+                                    ? '${state.activePuzzle!.title(state.language)}  •  ${s.difficultyLabel(state.difficulty.skillLevel)}'
+                                    : '${s.endgamePuzzles}: ${state.activePuzzle!.title(state.language)}')
                               : (isTwoPlayers
                                     ? s.twoPlayersMode
                                     : '${s.difficultyLabel(state.difficulty.skillLevel)}  •  ${state.playerSide == Side.red ? s.redSide : s.blackSide}'),
@@ -319,6 +323,7 @@ class GameScreen extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+
                         const SizedBox(height: 3),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -414,7 +419,7 @@ class GameScreen extends StatelessWidget {
                                 )
                               : null,
                         ),
-                        if (!isTwoPlayers && !isPuzzleMode)
+                        if (!isTwoPlayers && !isSystemPuzzle)
                           _GameActionButton(
                             icon: state.isForcingAiMove
                                 ? Icons.close_rounded

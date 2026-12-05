@@ -8,8 +8,6 @@ import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/widgets/board_view.dart';
-import 'package:xiangqi_flutter/presentation/widgets/new_game_dialog.dart';
-import 'package:xiangqi_flutter/presentation/widgets/puzzle_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class GameScreen extends StatelessWidget {
@@ -31,7 +29,13 @@ class GameScreen extends StatelessWidget {
   }
 
   String _getStatusBannerText(GameState state, AppStrings s) {
-    if (state.isAiThinking) return s.aiThinking;
+    if (state.isAiThinking) {
+      final thinkingSkill = state.currentTurn == state.playerSide
+          ? AiDifficulty.master.skillLevel
+          : state.difficulty.skillLevel;
+      return s.aiThinking(thinkingSkill);
+    }
+
     final sideName = state.currentTurn == Side.red ? s.redSide : s.blackSide;
     if (state.isForcingAiMove) return s.forcingAiMove(sideName);
 
@@ -52,6 +56,34 @@ class GameScreen extends StatelessWidget {
     return state.gameMode == GameMode.twoPlayers
         ? s.twoPlayersMode
         : s.difficultyLabel(state.difficulty.skillLevel);
+  }
+
+  Widget _buildLabeledCircleButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+    bool isHighlighted = false,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        WoodenCircleButton(
+          icon: icon,
+          size: 44,
+          isHighlighted: isHighlighted,
+          onPressed: onPressed,
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          style: TextStyle(
+            color: onPressed != null ? const Color(0xFFFFECB3) : Colors.white38,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -96,47 +128,28 @@ class GameScreen extends StatelessWidget {
         final hasClock =
             state.timeLimit != TimeLimit.unlimited && !isPuzzleMode;
 
-        // Xác định thẻ người chơi phía trên và phía dưới theo chiều bàn cờ
-        final topIsRed = state.isBoardFlipped;
-        final topCard = PlayerBannerCard(
-          name: topIsRed ? s.redSide : s.blackSide,
+        final blackCard = PlayerBannerCard(
+          name: s.blackSide,
           subtitle: isTwoPlayers
-              ? (topIsRed ? s.redSide : s.blackSide)
-              : (state.playerSide == (topIsRed ? Side.red : Side.black)
-                    ? 'YOU'
-                    : 'AI'),
-          generalChar: topIsRed ? '帥' : '將',
-          generalColor: topIsRed
-              ? const Color(0xFFB71C1C)
-              : const Color(0xFF1E1E1E),
-          isTurn: state.currentTurn == (topIsRed ? Side.red : Side.black),
-          clockText: hasClock
-              ? _formatClock(
-                  topIsRed ? state.redSecondsLeft : state.blackSecondsLeft,
-                )
-              : null,
-          isAvatarOnLeft: false,
+              ? s.blackSide
+              : (state.playerSide == Side.black ? 'YOU' : 'AI'),
+          generalChar: '將',
+          generalColor: const Color(0xFF1E1E1E),
+          isTurn: state.currentTurn == Side.black,
+          clockText: hasClock ? _formatClock(state.blackSecondsLeft) : null,
+          isAvatarOnLeft: true,
         );
 
-        final bottomIsRed = !state.isBoardFlipped;
-        final bottomCard = PlayerBannerCard(
-          name: bottomIsRed ? s.redSide : s.blackSide,
+        final redCard = PlayerBannerCard(
+          name: s.redSide,
           subtitle: isTwoPlayers
-              ? (bottomIsRed ? s.redSide : s.blackSide)
-              : (state.playerSide == (bottomIsRed ? Side.red : Side.black)
-                    ? 'YOU'
-                    : 'AI'),
-          generalChar: bottomIsRed ? '帥' : '將',
-          generalColor: bottomIsRed
-              ? const Color(0xFFB71C1C)
-              : const Color(0xFF1E1E1E),
-          isTurn: state.currentTurn == (bottomIsRed ? Side.red : Side.black),
-          clockText: hasClock
-              ? _formatClock(
-                  bottomIsRed ? state.redSecondsLeft : state.blackSecondsLeft,
-                )
-              : null,
-          isAvatarOnLeft: true,
+              ? s.redSide
+              : (state.playerSide == Side.red ? 'YOU' : 'AI'),
+          generalChar: '帥',
+          generalColor: const Color(0xFFB71C1C),
+          isTurn: state.currentTurn == Side.red,
+          clockText: hasClock ? _formatClock(state.redSecondsLeft) : null,
+          isAvatarOnLeft: false,
         );
 
         return Scaffold(
@@ -151,101 +164,77 @@ class GameScreen extends StatelessWidget {
             child: SafeArea(
               child: Column(
                 children: [
-                  // Hàng trên cùng: Thẻ Kỳ Thủ phía trên + Nút Đảo bàn cờ + Chọn cấp độ
+                  // HÀNG 1: 2 Thẻ Quân Đen & Quân Đỏ đối xứng 50/50
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 10,
                       vertical: 6,
                     ),
                     child: Row(
                       children: [
-                        SizedBox(width: 155, child: topCard),
-                        const Spacer(),
-                        WoodenCircleButton(
-                          icon: Icons.swap_vert_rounded,
-                          size: 42,
-                          onPressed: () => context.read<GameBloc>().add(
-                            const BoardFlipped(),
-                          ),
-                        ),
-                        if (!isTwoPlayers && !isSystemPuzzle) ...[
-                          const SizedBox(width: 8),
-                          PopupMenuButton<AiDifficulty>(
-                            color: const Color(0xFF3E2716),
-                            initialValue: state.difficulty,
-                            onSelected: (diff) => context.read<GameBloc>().add(
-                              DifficultyChanged(diff),
-                            ),
-                            itemBuilder: (_) => AiDifficulty.values
-                                .map(
-                                  (diff) => PopupMenuItem(
-                                    value: diff,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          diff == state.difficulty
-                                              ? Icons.star_rounded
-                                              : Icons.star_border_rounded,
-                                          color: Colors.amberAccent,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          s.difficultyLabel(diff.skillLevel),
-                                          style: TextStyle(
-                                            color: diff == state.difficulty
-                                                ? Colors.amberAccent
-                                                : Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            child: const IgnorePointer(
-                              child: WoodenCircleButton(
-                                icon: Icons.military_tech_rounded,
-                                size: 42,
-                              ),
-                            ),
-                          ),
-                        ],
+                        Expanded(child: blackCard),
+                        const SizedBox(width: 10),
+                        Expanded(child: redCard),
                       ],
                     ),
                   ),
 
-                  // Dải thông báo trạng thái trận đấu gọn gàng
+                  // HÀNG 2: Biển hiệu gỗ cổ phong tràn viền, bo tròn cân đối
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    width: double.infinity,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
+                      horizontal: 16,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: isPuzzleSolved
-                          ? const Color(0xFF2E7D32)
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: isPuzzleSolved
+                          ? const LinearGradient(
+                              colors: [Color(0xFF388E3C), Color(0xFF1B5E20)],
+                            )
                           : (isAlertBanner
-                                ? const Color(0xFFB71C1C)
-                                : Colors.black38),
-                      borderRadius: BorderRadius.circular(14),
+                                ? const LinearGradient(
+                                    colors: [
+                                      Color(0xFFC62828),
+                                      Color(0xFF7F0000),
+                                    ],
+                                  )
+                                : const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      WoodenColors.woodLight,
+                                      WoodenColors.woodMid,
+                                    ],
+                                  )),
                       border: Border.all(
                         color: isAlertBanner
                             ? Colors.amberAccent
-                            : WoodenColors.goldBorder.withOpacity(0.4),
+                            : WoodenColors.goldBorder,
+                        width: 2.0,
                       ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black45,
+                          offset: Offset(0, 3),
+                          blurRadius: 5,
+                        ),
+                      ],
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (state.isAiThinking) ...[
                           const SizedBox(
-                            width: 13,
-                            height: 13,
+                            width: 14,
+                            height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.amberAccent,
+                              color: Colors.white,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -255,17 +244,21 @@ class GameScreen extends StatelessWidget {
                             _getStatusBannerText(state, s),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFFFECB3),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: (isAlertBanner || isPuzzleSolved)
+                                  ? const Color(0xFFFFECB3)
+                                  : WoodenColors.textDarkBrown,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              fontFamily: 'serif',
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // Khung Bàn cờ trung tâm
+                  // HÀNG 3: Khung Bàn cờ trung tâm
                   Expanded(
                     child: Center(
                       child: Padding(
@@ -295,41 +288,42 @@ class GameScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Hàng dưới cùng: Hàng nút tròn dập nổi + Thẻ Kỳ Thủ phía dưới
+
+                  // HÀNG 4: Các nút thao tác ván cờ (bao gồm nút Home ở đầu hàng)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                    child: Row(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+                    child: Wrap(
+                      spacing: 14,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
                       children: [
-                        // Nút Quay lại Sảnh Chính
-                        WoodenCircleButton(
-                          icon: Icons.reply_rounded,
-                          tooltip: s.appTitle,
-                          size: 44,
+                        _buildLabeledCircleButton(
+                          icon: Icons.home_rounded,
+                          label: switch (state.language) {
+                            AppLanguage.vi => 'Trang chủ',
+                            AppLanguage.en => 'Home',
+                            AppLanguage.zhHans => '主页',
+                            AppLanguage.zhHant => '主頁',
+                          },
                           onPressed: () => Navigator.pop(context),
                         ),
-                        const SizedBox(width: 6),
-                        // Nút Đi lại
-                        WoodenCircleButton(
+                        _buildLabeledCircleButton(
                           icon: Icons.undo_rounded,
-                          tooltip: s.undo,
-                          size: 44,
+                          label: s.undo,
                           onPressed: canUndo
                               ? () => context.read<GameBloc>().add(
                                   const UndoRequested(),
                                 )
                               : null,
                         ),
-                        if (!isTwoPlayers && !isSystemPuzzle) ...[
-                          const SizedBox(width: 6),
-                          // Nút Ép nước
-                          WoodenCircleButton(
+                        if (!isTwoPlayers && !isSystemPuzzle)
+                          _buildLabeledCircleButton(
                             icon: state.isForcingAiMove
                                 ? Icons.close_rounded
                                 : Icons.edit_rounded,
-                            tooltip: state.isForcingAiMove
+                            label: state.isForcingAiMove
                                 ? s.cancelForce
                                 : s.forceMove,
-                            size: 44,
                             isHighlighted: state.isForcingAiMove,
                             onPressed: canForce
                                 ? () => context.read<GameBloc>().add(
@@ -337,37 +331,166 @@ class GameScreen extends StatelessWidget {
                                   )
                                 : null,
                           ),
-                        ],
-                        if (!isTwoPlayers) ...[
-                          const SizedBox(width: 6),
-                          // Nút Gợi ý
-                          WoodenCircleButton(
+                        if (!isTwoPlayers)
+                          _buildLabeledCircleButton(
                             icon: Icons.lightbulb_rounded,
-                            tooltip: s.hint,
-                            size: 44,
+                            label: s.hint,
                             onPressed: canHint
                                 ? () => context.read<GameBloc>().add(
                                     const HintRequested(),
                                   )
                                 : null,
                           ),
-                        ],
-                        if (nextPuzzle != null) ...[
-                          const SizedBox(width: 6),
-                          // Nút Thế tiếp theo
-                          WoodenCircleButton(
+                        _buildLabeledCircleButton(
+                          icon: Icons.swap_vert_rounded,
+                          label: switch (state.language) {
+                            AppLanguage.vi => 'Đảo cờ',
+                            AppLanguage.en => 'Flip',
+                            AppLanguage.zhHans => '翻转',
+                            AppLanguage.zhHant => '翻轉',
+                          },
+                          onPressed: () => context.read<GameBloc>().add(
+                            const BoardFlipped(),
+                          ),
+                        ),
+                        if (!isTwoPlayers && !isSystemPuzzle)
+                          PopupMenuButton<AiDifficulty>(
+                            color: const Color(0xFF3E2716),
+                            initialValue: state.difficulty,
+                            onSelected: (diff) => context.read<GameBloc>().add(
+                              DifficultyChanged(diff),
+                            ),
+                            itemBuilder: (_) => AiDifficulty.values.map((diff) {
+                              final isSelected = diff == state.difficulty;
+                              final starCount = switch (diff.skillLevel) {
+                                1 => 1,
+                                5 => 2,
+                                10 => 3,
+                                15 => 4,
+                                _ => 5,
+                              };
+                              final rawText = s
+                                  .difficultyLabel(diff.skillLevel)
+                                  .split('  ')
+                                  .first;
+
+                              return PopupMenuItem(
+                                value: diff,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isSelected
+                                          ? Icons.check_circle_rounded
+                                          : Icons
+                                                .radio_button_unchecked_rounded,
+                                      color: isSelected
+                                          ? Colors.amberAccent
+                                          : Colors.white38,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        rawText,
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? Colors.amberAccent
+                                              : Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: List.generate(
+                                        5,
+                                        (i) => Icon(
+                                          i < starCount
+                                              ? Icons.star_rounded
+                                              : Icons.star_border_rounded,
+                                          color: i < starCount
+                                              ? const Color(0xFFFFCA28)
+                                              : Colors.white24,
+                                          size: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                            child: IgnorePointer(
+                              child: _buildLabeledCircleButton(
+                                icon: Icons.military_tech_rounded,
+                                label: switch (state.language) {
+                                  AppLanguage.vi => 'Cấp độ',
+                                  AppLanguage.en => 'Level',
+                                  AppLanguage.zhHans => '难度',
+                                  AppLanguage.zhHant => '難度',
+                                },
+                                onPressed: () {},
+                              ),
+                            ),
+                          ),
+
+                        PopupMenuButton<AiDifficulty>(
+                          color: const Color(0xFF3E2716),
+                          initialValue: state.difficulty,
+                          onSelected: (diff) => context.read<GameBloc>().add(
+                            DifficultyChanged(diff),
+                          ),
+                          itemBuilder: (_) => AiDifficulty.values
+                              .map(
+                                (diff) => PopupMenuItem(
+                                  value: diff,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        diff == state.difficulty
+                                            ? Icons.star_rounded
+                                            : Icons.star_border_rounded,
+                                        color: Colors.amberAccent,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        s.difficultyLabel(diff.skillLevel),
+                                        style: TextStyle(
+                                          color: diff == state.difficulty
+                                              ? Colors.amberAccent
+                                              : Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          child: IgnorePointer(
+                            child: _buildLabeledCircleButton(
+                              icon: Icons.military_tech_rounded,
+                              label: switch (state.language) {
+                                AppLanguage.vi => 'Cấp độ',
+                                AppLanguage.en => 'Level',
+                                AppLanguage.zhHans => '难度',
+                                AppLanguage.zhHant => '難度',
+                              },
+                              onPressed: () {},
+                            ),
+                          ),
+                        ),
+                        if (nextPuzzle != null)
+                          _buildLabeledCircleButton(
                             icon: Icons.skip_next_rounded,
-                            tooltip: s.nextPuzzle,
-                            size: 44,
+                            label: s.nextPuzzle,
                             isHighlighted: true,
                             onPressed: () => context.read<GameBloc>().add(
                               PuzzleStarted(nextPuzzle),
                             ),
                           ),
-                        ],
-                        const Spacer(),
-                        // Thẻ Kỳ thủ phía dưới
-                        SizedBox(width: 145, child: bottomCard),
                       ],
                     ),
                   ),

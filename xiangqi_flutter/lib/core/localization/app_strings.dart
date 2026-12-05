@@ -40,19 +40,40 @@ class AppStrings {
     AppLanguage.zhHant => '黑方',
   };
 
-  String get aiThinking => switch (lang) {
-    AppLanguage.vi => 'Kỳ vương đang tính...',
-    AppLanguage.en => 'AI is thinking...',
-    AppLanguage.zhHans => '电脑思考中...',
-    AppLanguage.zhHant => '電腦思考中...',
-  };
+  String aiThinking(int skillLevel) {
+    final rankName = switch ((lang, skillLevel)) {
+      (AppLanguage.vi, 1) => 'Nhập môn',
+      (AppLanguage.vi, 5) => 'Kỳ sĩ',
+      (AppLanguage.vi, 10) => 'Kỳ thủ',
+      (AppLanguage.vi, 15) => 'Đại sư',
+      (AppLanguage.vi, _) => 'Kỳ vương',
 
-  String get checkAlert => switch (lang) {
-    AppLanguage.vi => 'CHIẾU TƯỚNG!',
-    AppLanguage.en => 'CHECK!',
-    AppLanguage.zhHans => '将军！',
-    AppLanguage.zhHant => '將軍！',
-  };
+      (AppLanguage.en, 1) => 'Novice',
+      (AppLanguage.en, 5) => 'Amateur',
+      (AppLanguage.en, 10) => 'Club Player',
+      (AppLanguage.en, 15) => 'Grandmaster',
+      (AppLanguage.en, _) => 'Xiangqi King',
+
+      (AppLanguage.zhHans, 1) => '初学乍练',
+      (AppLanguage.zhHans, 5) => '业余棋手',
+      (AppLanguage.zhHans, 10) => '地方棋王',
+      (AppLanguage.zhHans, 15) => '象棋大师',
+      (AppLanguage.zhHans, _) => '特级大师',
+
+      (AppLanguage.zhHant, 1) => '初學乍練',
+      (AppLanguage.zhHant, 5) => '業餘棋手',
+      (AppLanguage.zhHant, 10) => '地方棋王',
+      (AppLanguage.zhHant, 15) => '象棋大師',
+      (AppLanguage.zhHant, _) => '特級大師',
+    };
+
+    return switch (lang) {
+      AppLanguage.vi => '$rankName đang tính...',
+      AppLanguage.en => '$rankName is thinking...',
+      AppLanguage.zhHans => '$rankName思考中...',
+      AppLanguage.zhHant => '$rankName思考中...',
+    };
+  }
 
   String get youWon => switch (lang) {
     AppLanguage.vi => 'CHIẾN THẮNG (CHIẾU BÍ)!',
@@ -208,31 +229,44 @@ class AppStrings {
     AppLanguage.zhHant => '開始',
   };
 
-  String difficultyLabel(int skillLevel) => switch ((lang, skillLevel)) {
-    (AppLanguage.vi, 1) => 'Cấp 1: Nhập môn',
-    (AppLanguage.vi, 5) => 'Cấp 2: Kỳ sĩ',
-    (AppLanguage.vi, 10) => 'Cấp 3: Kỳ thủ',
-    (AppLanguage.vi, 15) => 'Cấp 4: Đại sư',
-    (AppLanguage.vi, _) => 'Cấp 5: Kỳ vương',
+  String difficultyLabel(int skillLevel) {
+    final stars = switch (skillLevel) {
+      1 => '★☆☆☆☆',
+      5 => '★★☆☆☆',
+      10 => '★★★☆☆',
+      15 => '★★★★☆',
+      _ => '★★★★★',
+    };
 
-    (AppLanguage.en, 1) => 'Lv.1: Novice',
-    (AppLanguage.en, 5) => 'Lv.2: Amateur',
-    (AppLanguage.en, 10) => 'Lv.3: Club Player',
-    (AppLanguage.en, 15) => 'Lv.4: Grandmaster',
-    (AppLanguage.en, _) => 'Lv.5: Xiangqi King',
+    final label = switch ((lang, skillLevel)) {
+      (AppLanguage.vi, 1) => 'Cấp 1: Nhập môn',
+      (AppLanguage.vi, 5) => 'Cấp 2: Kỳ sĩ',
+      (AppLanguage.vi, 10) => 'Cấp 3: Kỳ thủ',
+      (AppLanguage.vi, 15) => 'Cấp 4: Đại sư',
+      (AppLanguage.vi, _) => 'Cấp 5: Kỳ vương',
 
-    (AppLanguage.zhHans, 1) => '一级：初学乍练',
-    (AppLanguage.zhHans, 5) => '二级：业余棋手',
-    (AppLanguage.zhHans, 10) => '三级：地方棋王',
-    (AppLanguage.zhHans, 15) => '四级：象棋大师',
-    (AppLanguage.zhHans, _) => '五级：特级大师',
+      (AppLanguage.en, 1) => 'Lv.1: Novice',
+      (AppLanguage.en, 5) => 'Lv.2: Amateur',
+      (AppLanguage.en, 10) => 'Lv.3: Club Player',
+      (AppLanguage.en, 15) => 'Lv.4: Grandmaster',
+      (AppLanguage.en, _) => 'Lv.5: Xiangqi King',
 
-    (AppLanguage.zhHant, 1) => '一級：初學乍練',
-    (AppLanguage.zhHant, 5) => '二級：業餘棋手',
-    (AppLanguage.zhHant, 10) => '三級：地方棋王',
-    (AppLanguage.zhHant, 15) => '四級：象棋大師',
-    (AppLanguage.zhHant, _) => '五級：特級大師',
-  };
+      (AppLanguage.zhHans, 1) => '一级：初学乍练',
+      (AppLanguage.zhHans, 5) => '二级：业余棋手',
+      (AppLanguage.zhHans, 10) => '三级：地方棋王',
+      (AppLanguage.zhHans, 15) => '四级：象棋大师',
+      (AppLanguage.zhHans, _) => '五级：特级大师',
+
+      (AppLanguage.zhHant, 1) => '一級：初學乍練',
+      (AppLanguage.zhHant, 5) => '二級：業餘棋手',
+      (AppLanguage.zhHant, 10) => '三級：地方棋王',
+      (AppLanguage.zhHant, 15) => '四級：象棋大師',
+      (AppLanguage.zhHant, _) => '五級：特級大師',
+    };
+
+    return '$label  $stars';
+  }
+
   String get endgamePuzzles => switch (lang) {
     AppLanguage.vi => 'Kho Cờ Thế',
     AppLanguage.en => 'Endgame Puzzles',
@@ -336,5 +370,11 @@ class AppStrings {
       'No custom puzzles yet. Tap "Board Editor" to create one!',
     AppLanguage.zhHans => '暂无自定义残局，点击“自定义摆棋”创建！',
     AppLanguage.zhHant => '暫無自定義殘局，點擊「自定義擺棋」創建！',
+  };
+  String get checkAlert => switch (lang) {
+    AppLanguage.vi => 'CHIẾU TƯỚNG!',
+    AppLanguage.en => 'CHECK!',
+    AppLanguage.zhHans => '将军！',
+    AppLanguage.zhHant => '將軍！',
   };
 }

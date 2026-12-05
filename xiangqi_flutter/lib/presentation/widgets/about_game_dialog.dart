@@ -124,7 +124,7 @@ class AboutGameDialog extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         const SelectableText(
-                          'Source: https://github.com',
+                          'Source: https://github.com/dangduycuong/xiangqi_flutter',
                           style: TextStyle(
                             color: Color(0xFF8E1C1C),
                             fontSize: 11.5,

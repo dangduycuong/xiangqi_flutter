@@ -60,7 +60,9 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         playerSide: turn,
         isPlayerFirst: true,
         fenHistory: [puzzleFen],
-        difficulty: AiDifficulty.master,
+        difficulty: event.puzzle.isCustom
+            ? state.difficulty
+            : AiDifficulty.master,
         isBoardFlipped: turn == Side.black,
         isSoundEnabled: state.isSoundEnabled,
         language: state.language,

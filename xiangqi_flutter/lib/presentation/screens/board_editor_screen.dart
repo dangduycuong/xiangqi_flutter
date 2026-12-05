@@ -129,6 +129,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
       id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
       difficulty: PuzzleDifficulty.hard,
       fen: fen,
+      isCustom: true,
       titles: {
         AppLanguage.vi: s.customBoardEditor,
         AppLanguage.en: s.customBoardEditor,

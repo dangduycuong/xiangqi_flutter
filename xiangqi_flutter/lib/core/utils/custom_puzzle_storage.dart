@@ -22,6 +22,7 @@ class CustomPuzzleStorage {
         id: map['id'] as String,
         difficulty: PuzzleDifficulty.hard,
         fen: map['fen'] as String,
+        isCustom: true,
         titles: {
           AppLanguage.vi: titleStr,
           AppLanguage.en: titleStr,

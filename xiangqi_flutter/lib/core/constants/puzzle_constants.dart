@@ -8,6 +8,7 @@ class XiangqiPuzzle {
   final String fen;
   final Map<AppLanguage, String> titles;
   final Map<AppLanguage, String> hints;
+  final bool isCustom;
 
   const XiangqiPuzzle({
     required this.id,
@@ -15,6 +16,7 @@ class XiangqiPuzzle {
     required this.fen,
     required this.titles,
     required this.hints,
+    this.isCustom = false,
   });
 
   String title(AppLanguage lang) => titles[lang] ?? titles[AppLanguage.vi]!;

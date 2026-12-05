@@ -141,7 +141,7 @@ class PuzzleConstants {
     XiangqiPuzzle(
       id: 'p_med_3',
       difficulty: PuzzleDifficulty.medium,
-      fen: '3ak4/9/4b4/9/9/9/9/3C5/4C4/4K4 w - - 0 1',
+      fen: '3ak4/9/4b4/4P4/9/9/9/3C5/4C4/4K4 w - - 0 1',
       titles: {
         AppLanguage.vi: '7. Thiên Địa Pháo',
         AppLanguage.en: '7. Heaven and Earth Cannons',
@@ -173,7 +173,6 @@ class PuzzleConstants {
         AppLanguage.zhHant: '雙兵左右夾擊九宮肋道，困死黑將。',
       },
     ),
-
     // ==================== CẤP ĐỘ 3: CAO CẤP (CỜ THẾ GIANG HỒ) ====================
     XiangqiPuzzle(
       id: 'p_hard_1',

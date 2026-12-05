@@ -28,6 +28,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<ForceAiMoveToggled>(_onForceAiMoveToggled);
     on<TimerTicked>(_onTimerTicked);
     on<LanguageChanged>(_onLanguageChanged);
+    on<PuzzleStarted>(_onPuzzleStarted);
   }
 
   @override
@@ -38,6 +39,35 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   void _onLanguageChanged(LanguageChanged event, GameEmitter emit) {
     emit(state.copyWith(language: event.language));
+  }
+
+  void _onPuzzleStarted(PuzzleStarted event, GameEmitter emit) {
+    _clockTimer?.cancel();
+    final puzzleFen = event.puzzle.fen;
+    final board = FenHelper.fenToBoard(puzzleFen);
+    final turn = FenHelper.getTurnFromFen(puzzleFen);
+
+    GameStatus status = GameStatus.playing;
+    if (MoveValidator.isKingInCheck(board, turn)) {
+      status = GameStatus.check;
+    }
+
+    emit(
+      GameState(
+        gameMode: GameMode.vsAi,
+        board: board,
+        currentTurn: turn,
+        playerSide: turn,
+        isPlayerFirst: true,
+        fenHistory: [puzzleFen],
+        difficulty: AiDifficulty.master,
+        isBoardFlipped: turn == Side.black,
+        isSoundEnabled: state.isSoundEnabled,
+        language: state.language,
+        status: status,
+        activePuzzle: event.puzzle,
+      ),
+    );
   }
 
   void _startClockIfNeeded(TimeLimit limit) {
@@ -292,14 +322,12 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   Future<void> _triggerAiTurn(GameState currentState, GameEmitter emit) async {
     emit(currentState.copyWith(isAiThinking: true));
-
     final currentFen = currentState.fenHistory.last;
     final aiMove = await _engine.getBestMove(
       currentFen,
       currentState.difficulty,
       fenHistory: currentState.fenHistory,
     );
-
     if (aiMove != null) {
       final afterAiState = _applyMove(currentState, aiMove);
       if (afterAiState.status == GameStatus.redWon ||

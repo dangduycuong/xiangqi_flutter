@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:xiangqi_flutter/core/constants/puzzle_constants.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
@@ -8,6 +9,7 @@ import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/widgets/board_view.dart';
 import 'package:xiangqi_flutter/presentation/widgets/new_game_dialog.dart';
+import 'package:xiangqi_flutter/presentation/widgets/puzzle_dialog.dart';
 
 class GameScreen extends StatelessWidget {
   const GameScreen({super.key});
@@ -18,12 +20,29 @@ class GameScreen extends StatelessWidget {
     return '$minutes:$seconds';
   }
 
+  XiangqiPuzzle? _getNextPuzzle(XiangqiPuzzle current) {
+    final list = PuzzleConstants.puzzles;
+    final idx = list.indexWhere((p) => p.id == current.id);
+    if (idx != -1 && idx + 1 < list.length) {
+      return list[idx + 1];
+    }
+    return null;
+  }
+
   String _getStatusText(GameState state, AppStrings s) {
     if (state.isAiThinking) return s.aiThinking;
 
     final sideName = state.currentTurn == Side.red ? s.redSide : s.blackSide;
 
     if (state.isForcingAiMove) return s.forcingAiMove(sideName);
+
+    if (state.activePuzzle != null) {
+      if (state.status == GameStatus.redWon) return s.puzzleSolved;
+      if (state.status == GameStatus.blackWon) return s.aiWon;
+      if (state.status == GameStatus.check)
+        return '${s.checkAlert} ($sideName)';
+      return s.yourTurn(sideName);
+    }
 
     if (state.gameMode == GameMode.twoPlayers) {
       if (state.status == GameStatus.redWon)
@@ -58,6 +77,13 @@ class GameScreen extends StatelessWidget {
       builder: (context, state) {
         final s = AppStrings(state.language);
         final isTwoPlayers = state.gameMode == GameMode.twoPlayers;
+        final isPuzzleMode = state.activePuzzle != null;
+        final isPuzzleSolved =
+            isPuzzleMode && state.status == GameStatus.redWon;
+        final nextPuzzle = isPuzzleSolved
+            ? _getNextPuzzle(state.activePuzzle!)
+            : null;
+
         final isCheckOrEnd =
             state.status == GameStatus.check ||
             state.status == GameStatus.redWon ||
@@ -77,13 +103,13 @@ class GameScreen extends StatelessWidget {
             state.status != GameStatus.blackWon;
         final canForce =
             !state.isAiThinking &&
+            !isPuzzleMode &&
             state.fenHistory.length >= 2 &&
             state.status != GameStatus.redWon &&
             state.status != GameStatus.blackWon;
 
         return Scaffold(
           body: Container(
-            // Nền gỗ mun tối sang trọng kiểu game cổ phong
             decoration: const BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment.center,
@@ -111,6 +137,7 @@ class GameScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             s.appTitle,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Color(0xFFFFECB3),
                               fontSize: 20,
@@ -118,6 +145,16 @@ class GameScreen extends StatelessWidget {
                               letterSpacing: 0.5,
                             ),
                           ),
+                        ),
+                        // Nút mở Kho Cờ Thế
+                        IconButton(
+                          icon: const Icon(
+                            Icons.extension_rounded,
+                            color: Color(0xFFFFCA28),
+                          ),
+                          tooltip: s.endgamePuzzles,
+                          onPressed: () =>
+                              PuzzleDialog.show(context, state.language),
                         ),
                         // Nút chọn Ngôn ngữ (VN / EN / 简 / 繁)
                         PopupMenuButton<AppLanguage>(
@@ -176,7 +213,7 @@ class GameScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 2),
                         IconButton(
                           icon: Icon(
                             state.isSoundEnabled
@@ -197,8 +234,8 @@ class GameScreen extends StatelessWidget {
                             const BoardFlipped(),
                           ),
                         ),
-                        if (!isTwoPlayers)
-                          PopupMenuButton<AiDifficulty>(
+                        if (!isTwoPlayers && !isPuzzleMode)
+                          PopupMenuButton(
                             icon: const Icon(
                               Icons.military_tech_rounded,
                               color: Color(0xFFFFCA28),
@@ -253,9 +290,12 @@ class GameScreen extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: isCheckOrEnd
-                          ? const Color(0xFFB71C1C).withValues(alpha: 0.85)
-                          : Colors.black38,
+                      color: isPuzzleSolved
+                          ? const Color(0xFF2E7D32).withValues(alpha: 0.9)
+                          : (isCheckOrEnd
+                                ? const Color(0xFFB71C1C)
+                                      .withValues(alpha: 0.85)
+                                : Colors.black38),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isCheckOrEnd
@@ -267,9 +307,12 @@ class GameScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          isTwoPlayers
-                              ? s.twoPlayersMode
-                              : '${s.difficultyLabel(state.difficulty.skillLevel)}  •  ${state.playerSide == Side.red ? s.redSide : s.blackSide}',
+                          isPuzzleMode
+                              ? '${s.endgamePuzzles}: ${state.activePuzzle!.title(state.language)}'
+                              : (isTwoPlayers
+                                    ? s.twoPlayersMode
+                                    : '${s.difficultyLabel(state.difficulty.skillLevel)}  •  ${state.playerSide == Side.red ? s.redSide : s.blackSide}'),
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Color(0xFFFFD54F),
                             fontSize: 12,
@@ -301,7 +344,8 @@ class GameScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (state.timeLimit != TimeLimit.unlimited) ...[
+                        if (state.timeLimit != TimeLimit.unlimited &&
+                            !isPuzzleMode) ...[
                           const SizedBox(height: 6),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -365,10 +409,12 @@ class GameScreen extends StatelessWidget {
                           label: s.undo,
                           baseColor: const Color(0xFF5D4037),
                           onPressed: canUndo
-                              ? () => context.read().add(const UndoRequested())
+                              ? () => context.read<GameBloc>().add(
+                                  const UndoRequested(),
+                                )
                               : null,
                         ),
-                        if (!isTwoPlayers) ...[
+                        if (!isTwoPlayers && !isPuzzleMode)
                           _GameActionButton(
                             icon: state.isForcingAiMove
                                 ? Icons.close_rounded
@@ -380,21 +426,31 @@ class GameScreen extends StatelessWidget {
                                 ? const Color(0xFF2E7D32)
                                 : const Color(0xFF455A64),
                             onPressed: canForce
-                                ? () => context.read().add(
+                                ? () => context.read<GameBloc>().add(
                                     const ForceAiMoveToggled(),
                                   )
                                 : null,
                           ),
+                        if (!isTwoPlayers)
                           _GameActionButton(
                             icon: Icons.lightbulb_rounded,
                             label: s.hint,
                             baseColor: const Color(0xFFE65100),
                             onPressed: canHint
-                                ? () =>
-                                      context.read().add(const HintRequested())
+                                ? () => context.read<GameBloc>().add(
+                                    const HintRequested(),
+                                  )
                                 : null,
                           ),
-                        ],
+                        if (nextPuzzle != null)
+                          _GameActionButton(
+                            icon: Icons.skip_next_rounded,
+                            label: s.nextPuzzle,
+                            baseColor: const Color(0xFF2E7D32),
+                            onPressed: () => context.read<GameBloc>().add(
+                              PuzzleStarted(nextPuzzle),
+                            ),
+                          ),
                         _GameActionButton(
                           icon: Icons.refresh_rounded,
                           label: s.newGame,

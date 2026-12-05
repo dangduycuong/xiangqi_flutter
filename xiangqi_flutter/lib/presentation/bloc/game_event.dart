@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:xiangqi_flutter/core/constants/puzzle_constants.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
@@ -91,4 +92,12 @@ class LanguageChanged extends GameEvent {
 
   @override
   List<Object?> get props => [language];
+}
+
+class PuzzleStarted extends GameEvent {
+  final XiangqiPuzzle puzzle;
+  const PuzzleStarted(this.puzzle);
+
+  @override
+  List<Object?> get props => [puzzle];
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/core/utils/sound_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
@@ -29,6 +31,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<TimerTicked>(_onTimerTicked);
     on<LanguageChanged>(_onLanguageChanged);
     on<PuzzleStarted>(_onPuzzleStarted);
+    _loadSavedSettings();
   }
 
   @override
@@ -37,8 +40,42 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     return super.close();
   }
 
-  void _onLanguageChanged(LanguageChanged event, GameEmitter emit) {
+  Future<void> _loadSavedSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final savedCode = prefs.getString('app_language_code');
+    if (savedCode != null) {
+      final matched = AppLanguage.values.where((e) => e.code == savedCode);
+      if (matched.isNotEmpty) {
+        add(LanguageChanged(matched.first));
+      }
+    }
+
+    final savedSound = prefs.getBool('app_sound_enabled');
+    if (savedSound != null && savedSound != state.isSoundEnabled) {
+      SoundHelper.isEnabled = false;
+      add(const SoundToggled());
+      Future.microtask(() => SoundHelper.isEnabled = savedSound);
+    }
+
+    final savedSkill = prefs.getInt('app_difficulty_skill');
+    if (savedSkill != null) {
+      final matchedDiff = AiDifficulty.values.where(
+        (d) => d.skillLevel == savedSkill,
+      );
+      if (matchedDiff.isNotEmpty) {
+        add(DifficultyChanged(matchedDiff.first));
+      }
+    }
+  }
+
+  Future<void> _onLanguageChanged(
+    LanguageChanged event,
+    GameEmitter emit,
+  ) async {
     emit(state.copyWith(language: event.language));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_language_code', event.language.code);
   }
 
   void _onPuzzleStarted(PuzzleStarted event, GameEmitter emit) {
@@ -159,21 +196,28 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  void _onDifficultyChanged(DifficultyChanged event, GameEmitter emit) {
+  Future<void> _onDifficultyChanged(
+    DifficultyChanged event,
+    GameEmitter emit,
+  ) async {
     emit(state.copyWith(difficulty: event.difficulty));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('app_difficulty_skill', event.difficulty.skillLevel);
   }
 
   void _onBoardFlipped(BoardFlipped event, GameEmitter emit) {
     emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
   }
 
-  void _onSoundToggled(SoundToggled event, GameEmitter emit) {
+  Future<void> _onSoundToggled(SoundToggled event, GameEmitter emit) async {
     final nextSoundState = !state.isSoundEnabled;
     SoundHelper.isEnabled = nextSoundState;
     if (nextSoundState) {
       SoundHelper.playMove();
     }
     emit(state.copyWith(isSoundEnabled: nextSoundState));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('app_sound_enabled', nextSoundState);
   }
 
   Future<void> _onForceAiMoveToggled(

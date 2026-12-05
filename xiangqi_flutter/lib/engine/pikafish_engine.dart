@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
@@ -12,18 +13,18 @@ import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
-typedef _PikafishInitNative = Void Function(Pointer<Utf8> workingDir);
-typedef _PikafishInitDart = void Function(Pointer<Utf8> workingDir);
+typedef PikafishInitNative = Void Function(Pointer<Utf8> workingDir);
+typedef PikafishInitDart = void Function(Pointer<Utf8> workingDir);
 
-typedef _PikafishSendNative = Void Function(Pointer<Utf8> command);
-typedef _PikafishSendDart = void Function(Pointer<Utf8> command);
+typedef PikafishSendNative = Void Function(Pointer<Utf8> command);
+typedef PikafishSendDart = void Function(Pointer<Utf8> command);
 
-typedef _PikafishReadLineNative = Pointer<Utf8> Function();
-typedef _PikafishReadLineDart = Pointer<Utf8> Function();
+typedef PikafishReadLineNative = Pointer<Utf8> Function();
+typedef PikafishReadLineDart = Pointer<Utf8> Function();
 
+typedef DynamicMap = Map<String, dynamic>;
 typedef StringList = List<String>;
 typedef DynamicList = List<dynamic>;
-typedef DynamicMap = Map<String, dynamic>;
 
 class PikafishEngine implements XiangqiEngine {
   SendPort? _workerSendPort;
@@ -54,10 +55,10 @@ class PikafishEngine implements XiangqiEngine {
     }
 
     final receivePort = ReceivePort();
-    await Isolate.spawn(_pikafishIsolateMain, [
-      receivePort.sendPort,
-      engineDir.path,
-    ]);
+    await Isolate.spawn(_pikafishIsolateMain, {
+      'sendPort': receivePort.sendPort,
+      'nnuePath': nnueFile.path,
+    });
 
     _workerSendPort = await receivePort.first as SendPort;
     _initCompleter!.complete();
@@ -80,17 +81,27 @@ class PikafishEngine implements XiangqiEngine {
       'maxTimeMs': difficulty.maxTimeMs,
     });
 
-    final bestMoveUcci = await responsePort.first as String?;
-    if (bestMoveUcci == null ||
-        bestMoveUcci.length < 4 ||
-        bestMoveUcci == '(none)') {
+    final bestMoveUcci = await responsePort.first
+        .timeout(
+          Duration(milliseconds: difficulty.maxTimeMs + 2500),
+          onTimeout: () => null,
+        )
+        .then((val) => val as String?);
+    responsePort.close();
+
+    if (bestMoveUcci == null || bestMoveUcci.length < 4) {
       return null;
     }
 
-    return FenHelper.ucciToMove(bestMoveUcci.substring(0, 4));
+    final cleanMove = bestMoveUcci.trim().substring(0, 4).toLowerCase();
+    if (!RegExp(r'^[a-i][0-9][a-i][0-9]$').hasMatch(cleanMove)) {
+      return null;
+    }
+
+    return FenHelper.ucciToMove(cleanMove);
   }
 
-  /// Suy ra danh sách nước đi UCCI từ lịch sử FEN để Pikafish nhận diện lặp nước (trường chiếu)
+  /// Suy ra danh sách nước đi UCCI từ lịch sử FEN để Pikafish nhận diện lặp nước
   static StringList _extractUcciMoves(StringList fenHistory) {
     final moves = <String>[];
     for (int i = 0; i < fenHistory.length - 1; i++) {
@@ -148,38 +159,49 @@ class PikafishEngine implements XiangqiEngine {
     return safeMoves;
   }
 
-  static void _pikafishIsolateMain(DynamicList args) {
-    final SendPort mainSendPort = args[0];
-    final String workingDir = args[1];
+  static void _pikafishIsolateMain(DynamicMap initArgs) {
+    final SendPort initReplyPort = initArgs['sendPort'];
+    final String nnuePath = initArgs['nnuePath'];
 
     final DynamicLibrary lib = Platform.isAndroid
         ? DynamicLibrary.open('libpikafish.so')
         : DynamicLibrary.process();
 
-    final initFn = lib.lookupFunction<_PikafishInitNative, _PikafishInitDart>(
-      'pikafish_init',
-    );
-    final sendFn = lib.lookupFunction<_PikafishSendNative, _PikafishSendDart>(
-      'pikafish_send',
-    );
-    final readLineFn = lib
-        .lookupFunction<_PikafishReadLineNative, _PikafishReadLineDart>(
+    final pikafishInit = lib
+        .lookupFunction<PikafishInitNative, PikafishInitDart>('pikafish_init');
+    final pikafishSend = lib
+        .lookupFunction<PikafishSendNative, PikafishSendDart>('pikafish_send');
+    final pikafishReadLine = lib
+        .lookupFunction<PikafishReadLineNative, PikafishReadLineDart>(
           'pikafish_read_line',
         );
 
     void sendCmd(String cmd) {
-      final ptr = cmd.toNativeUtf8();
-      sendFn(ptr);
+      final ptr = '$cmd\n'.toNativeUtf8();
+      pikafishSend(ptr);
       malloc.free(ptr);
     }
 
     String readLine() {
-      final ptr = readLineFn();
-      return ptr.toDartString();
+      final ptr = pikafishReadLine();
+      if (ptr == nullptr) return '';
+
+      final bytePtr = ptr.cast<Uint8>();
+      final bytes = <int>[];
+      int offset = 0;
+      while (offset < 4096) {
+        final byte = bytePtr[offset];
+        if (byte == 0) break;
+        if (byte >= 32 && byte <= 126) {
+          bytes.add(byte);
+        }
+        offset++;
+      }
+      return utf8.decode(bytes, allowMalformed: true);
     }
 
-    final dirPtr = workingDir.toNativeUtf8();
-    initFn(dirPtr);
+    final dirPtr = File(nnuePath).parent.path.toNativeUtf8();
+    pikafishInit(dirPtr);
     malloc.free(dirPtr);
 
     sendCmd('uci');
@@ -187,16 +209,18 @@ class PikafishEngine implements XiangqiEngine {
       if (readLine().trim() == 'uciok') break;
     }
 
-    sendCmd('setoption name EvalFile value $workingDir/pikafish.nnue');
+    sendCmd('setoption name EvalFile value $nnuePath');
+
     sendCmd('isready');
     while (true) {
       if (readLine().trim() == 'readyok') break;
     }
 
     final commandPort = ReceivePort();
-    mainSendPort.send(commandPort.sendPort);
+    initReplyPort.send(commandPort.sendPort);
 
     int lastSkillLevel = -1;
+    String lastInitialFen = '';
 
     commandPort.listen((dynamic message) {
       final DynamicMap req = message;
@@ -205,6 +229,17 @@ class PikafishEngine implements XiangqiEngine {
       final StringList fenHistory = (req['fenHistory'] as List).cast<String>();
       final int skillLevel = req['skillLevel'];
       final int maxTimeMs = req['maxTimeMs'];
+
+      final currentInitialFen = fenHistory.isNotEmpty ? fenHistory.first : fen;
+
+      if (currentInitialFen != lastInitialFen || fenHistory.length <= 1) {
+        sendCmd('ucinewgame');
+        sendCmd('isready');
+        while (true) {
+          if (readLine().trim() == 'readyok') break;
+        }
+        lastInitialFen = currentInitialFen;
+      }
 
       if (skillLevel != lastSkillLevel) {
         sendCmd('setoption name Skill Level value $skillLevel');
@@ -215,7 +250,6 @@ class PikafishEngine implements XiangqiEngine {
         lastSkillLevel = skillLevel;
       }
 
-      // 1. Gửi toàn bộ chuỗi nước đi từ đầu ván để Pikafish tự phát hiện trường chiếu
       if (fenHistory.length >= 2) {
         final ucciMoves = _extractUcciMoves(fenHistory);
         if (ucciMoves.length == fenHistory.length - 1) {
@@ -229,12 +263,15 @@ class PikafishEngine implements XiangqiEngine {
         sendCmd('position fen $fen');
       }
 
-      // 2. Giới hạn searchmoves vào các nước KHÔNG lặp lại hình cờ cũ (chống chiếu dai 100%)
-      final nonRepeatingMoves = _getNonRepeatingUcciMoves(fen, fenHistory);
-      if (nonRepeatingMoves.isNotEmpty) {
-        sendCmd(
-          'go movetime $maxTimeMs searchmoves ${nonRepeatingMoves.join(' ')}',
-        );
+      if (fenHistory.length >= 3) {
+        final nonRepeatingMoves = _getNonRepeatingUcciMoves(fen, fenHistory);
+        if (nonRepeatingMoves.isNotEmpty) {
+          sendCmd(
+            'go movetime $maxTimeMs searchmoves ${nonRepeatingMoves.join(' ')}',
+          );
+        } else {
+          sendCmd('go movetime $maxTimeMs');
+        }
       } else {
         sendCmd('go movetime $maxTimeMs');
       }

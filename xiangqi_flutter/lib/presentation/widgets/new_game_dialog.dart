@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
+
+typedef BoolCallback = ValueChanged<bool>;
 
 class NewGameDialog extends StatefulWidget {
   final GameState currentState;
@@ -40,10 +43,21 @@ class _NewGameDialogState extends State<NewGameDialog> {
     _selectedTimeLimit = widget.currentState.timeLimit;
   }
 
+  String _formatTimeLimit(TimeLimit limit, AppStrings s) {
+    if (limit == TimeLimit.unlimited) return s.unlimitedTime;
+    final mins = limit.seconds ~/ 60;
+    return switch (s.lang) {
+      AppLanguage.vi => '$mins phút',
+      AppLanguage.en => '$mins min',
+      AppLanguage.zhHans => '$mins 分钟',
+      AppLanguage.zhHant => '$mins 分鐘',
+    };
+  }
+
   Widget _buildStyledChip({
     required String label,
     required bool selected,
-    required ValueChanged<bool> onSelected,
+    required BoolCallback onSelected,
   }) {
     return ChoiceChip(
       label: Text(
@@ -67,10 +81,12 @@ class _NewGameDialogState extends State<NewGameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings(widget.currentState.language);
+
     return AlertDialog(
       backgroundColor: const Color(0xFF3E2716),
       title: Text(
-        'Thiết lập ván mới',
+        s.newGameSetup,
         style: TextStyle(
           color: Colors.amber.shade100,
           fontWeight: FontWeight.bold,
@@ -81,9 +97,9 @@ class _NewGameDialogState extends State<NewGameDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '1. Chế độ chơi:',
-              style: TextStyle(color: Colors.white70),
+            Text(
+              s.gameModeLabel,
+              style: const TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -91,13 +107,13 @@ class _NewGameDialogState extends State<NewGameDialog> {
               runSpacing: 8,
               children: [
                 _buildStyledChip(
-                  label: 'Đấu với Máy',
+                  label: s.vsAiMode,
                   selected: _selectedMode == GameMode.vsAi,
                   onSelected: (_) =>
                       setState(() => _selectedMode = GameMode.vsAi),
                 ),
                 _buildStyledChip(
-                  label: '2 Người chơi',
+                  label: s.twoPlayersMode,
                   selected: _selectedMode == GameMode.twoPlayers,
                   onSelected: (_) =>
                       setState(() => _selectedMode = GameMode.twoPlayers),
@@ -106,9 +122,9 @@ class _NewGameDialogState extends State<NewGameDialog> {
             ),
             const SizedBox(height: 16),
             if (_selectedMode == GameMode.vsAi) ...[
-              const Text(
-                '2. Bạn cầm quân màu gì?',
-                style: TextStyle(color: Colors.white70),
+              Text(
+                s.chooseColorLabel,
+                style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -116,12 +132,12 @@ class _NewGameDialogState extends State<NewGameDialog> {
                 runSpacing: 8,
                 children: [
                   _buildStyledChip(
-                    label: 'Quân Đỏ',
+                    label: s.redSide,
                     selected: _selectedSide == Side.red,
                     onSelected: (_) => setState(() => _selectedSide = Side.red),
                   ),
                   _buildStyledChip(
-                    label: 'Quân Đen',
+                    label: s.blackSide,
                     selected: _selectedSide == Side.black,
                     onSelected: (_) =>
                         setState(() => _selectedSide = Side.black),
@@ -129,9 +145,9 @@ class _NewGameDialogState extends State<NewGameDialog> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text(
-                '3. Thỏa thuận ai đi trước?',
-                style: TextStyle(color: Colors.white70),
+              Text(
+                s.firstTurnLabel,
+                style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -139,21 +155,21 @@ class _NewGameDialogState extends State<NewGameDialog> {
                 runSpacing: 8,
                 children: [
                   _buildStyledChip(
-                    label: 'Bạn đi trước',
+                    label: s.playerFirst,
                     selected: _isPlayerFirst,
                     onSelected: (_) => setState(() => _isPlayerFirst = true),
                   ),
                   _buildStyledChip(
-                    label: 'Máy đi trước',
+                    label: s.aiFirst,
                     selected: !_isPlayerFirst,
                     onSelected: (_) => setState(() => _isPlayerFirst = false),
                   ),
                 ],
               ),
             ] else ...[
-              const Text(
-                '2. Phe đi trước:',
-                style: TextStyle(color: Colors.white70),
+              Text(
+                s.firstTurnLabel,
+                style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -161,7 +177,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
                 runSpacing: 8,
                 children: [
                   _buildStyledChip(
-                    label: 'Đỏ đi trước',
+                    label: s.redSide,
                     selected: _selectedSide == Side.red,
                     onSelected: (_) => setState(() {
                       _selectedSide = Side.red;
@@ -169,7 +185,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     }),
                   ),
                   _buildStyledChip(
-                    label: 'Đen đi trước',
+                    label: s.blackSide,
                     selected: _selectedSide == Side.black,
                     onSelected: (_) => setState(() {
                       _selectedSide = Side.black;
@@ -180,9 +196,9 @@ class _NewGameDialogState extends State<NewGameDialog> {
               ),
             ],
             const SizedBox(height: 16),
-            const Text(
-              'Thời gian mỗi bên (tùy chọn):',
-              style: TextStyle(color: Colors.white70),
+            Text(
+              s.timeLimitLabel,
+              style: const TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -191,7 +207,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
               children: TimeLimit.values
                   .map(
                     (limit) => _buildStyledChip(
-                      label: limit.label,
+                      label: _formatTimeLimit(limit, s),
                       selected: _selectedTimeLimit == limit,
                       onSelected: (_) =>
                           setState(() => _selectedTimeLimit = limit),
@@ -205,7 +221,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy', style: TextStyle(color: Colors.white54)),
+          child: Text(s.cancel, style: const TextStyle(color: Colors.white54)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -225,7 +241,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
               ),
             );
           },
-          child: const Text('Bắt đầu'),
+          child: Text(s.start),
         ),
       ],
     );

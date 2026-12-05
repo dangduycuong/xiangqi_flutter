@@ -10,6 +10,8 @@ import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
+typedef GameEmitter = Emitter<GameState>;
+
 class GameBloc extends Bloc<GameEvent, GameState> {
   final XiangqiEngine _engine;
   Timer? _clockTimer;
@@ -25,12 +27,17 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<SoundToggled>(_onSoundToggled);
     on<ForceAiMoveToggled>(_onForceAiMoveToggled);
     on<TimerTicked>(_onTimerTicked);
+    on<LanguageChanged>(_onLanguageChanged);
   }
 
   @override
   Future<void> close() {
     _clockTimer?.cancel();
     return super.close();
+  }
+
+  void _onLanguageChanged(LanguageChanged event, GameEmitter emit) {
+    emit(state.copyWith(language: event.language));
   }
 
   void _startClockIfNeeded(TimeLimit limit) {
@@ -42,7 +49,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     });
   }
 
-  void _onTimerTicked(TimerTicked event, Emitter<GameState> emit) {
+  void _onTimerTicked(TimerTicked event, GameEmitter emit) {
     if (state.timeLimit == TimeLimit.unlimited ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
@@ -71,10 +78,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  Future<void> _onGameStarted(
-    GameStarted event,
-    Emitter<GameState> emit,
-  ) async {
+  Future<void> _onGameStarted(GameStarted event, GameEmitter emit) async {
     final targetMode = event.gameMode ?? state.gameMode;
     final targetSide = event.playerSide ?? state.playerSide;
     final targetFirst = event.isPlayerFirst ?? state.isPlayerFirst;
@@ -90,6 +94,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
           : false,
       isSoundEnabled: state.isSoundEnabled,
       timeLimit: targetTimeLimit,
+      language: state.language,
     );
     emit(initialState);
     _startClockIfNeeded(targetTimeLimit);
@@ -101,7 +106,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   Future<void> _onPlayerSideChanged(
     PlayerSideChanged event,
-    Emitter<GameState> emit,
+    GameEmitter emit,
   ) async {
     if (state.isAiThinking || event.playerSide == state.playerSide) return;
 
@@ -114,6 +119,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       isBoardFlipped: newSide == Side.black,
       isSoundEnabled: state.isSoundEnabled,
       timeLimit: state.timeLimit,
+      language: state.language,
     );
     emit(initialState);
     _startClockIfNeeded(state.timeLimit);
@@ -123,15 +129,15 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  void _onDifficultyChanged(DifficultyChanged event, Emitter<GameState> emit) {
+  void _onDifficultyChanged(DifficultyChanged event, GameEmitter emit) {
     emit(state.copyWith(difficulty: event.difficulty));
   }
 
-  void _onBoardFlipped(BoardFlipped event, Emitter<GameState> emit) {
+  void _onBoardFlipped(BoardFlipped event, GameEmitter emit) {
     emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
   }
 
-  void _onSoundToggled(SoundToggled event, Emitter<GameState> emit) {
+  void _onSoundToggled(SoundToggled event, GameEmitter emit) {
     final nextSoundState = !state.isSoundEnabled;
     SoundHelper.isEnabled = nextSoundState;
     if (nextSoundState) {
@@ -142,7 +148,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   Future<void> _onForceAiMoveToggled(
     ForceAiMoveToggled event,
-    Emitter<GameState> emit,
+    GameEmitter emit,
   ) async {
     if (state.gameMode == GameMode.twoPlayers || state.isAiThinking) return;
 
@@ -163,7 +169,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       if (state.fenHistory.length < 2) return;
 
       SoundHelper.playMove();
-      final updatedHistory = List<String>.from(state.fenHistory)..removeLast();
+      final updatedHistory = [...state.fenHistory]..removeLast();
       final previousFen = updatedHistory.last;
       final previousBoard = FenHelper.fenToBoard(previousFen);
       final previousTurn = FenHelper.getTurnFromFen(previousFen);
@@ -197,10 +203,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  Future<void> _onHintRequested(
-    HintRequested event,
-    Emitter<GameState> emit,
-  ) async {
+  Future<void> _onHintRequested(HintRequested event, GameEmitter emit) async {
     if (state.isAiThinking ||
         state.isForcingAiMove ||
         state.status == GameStatus.redWon ||
@@ -237,10 +240,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  Future<void> _onSquareTapped(
-    SquareTapped event,
-    Emitter<GameState> emit,
-  ) async {
+  Future<void> _onSquareTapped(SquareTapped event, GameEmitter emit) async {
     if (state.isAiThinking ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
@@ -256,7 +256,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     final tappedIndex = event.index;
     final tappedPiece = state.board[tappedIndex];
 
-    // 1. Chọn quân thuộc phe đang có lượt đi
     if (tappedPiece != null && tappedPiece.side == state.currentTurn) {
       SoundHelper.playMove();
       final moves = MoveValidator.getValidMoves(state.board, tappedIndex);
@@ -264,7 +263,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       return;
     }
 
-    // 2. Di chuyển quân đến ô hợp lệ
     if (state.selectedIndex != null && state.validMoves.contains(tappedIndex)) {
       final move = Move(from: state.selectedIndex!, to: tappedIndex);
       final wasForcingAi = state.isForcingAiMove;
@@ -289,14 +287,10 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       return;
     }
 
-    // 3. Bỏ chọn
     emit(state.copyWith(selectedIndex: () => null, validMoves: const []));
   }
 
-  Future<void> _triggerAiTurn(
-    GameState currentState,
-    Emitter<GameState> emit,
-  ) async {
+  Future<void> _triggerAiTurn(GameState currentState, GameEmitter emit) async {
     emit(currentState.copyWith(isAiThinking: true));
 
     final currentFen = currentState.fenHistory.last;
@@ -329,7 +323,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   GameState _applyMove(GameState currentState, Move move) {
     final isCapture = currentState.board[move.to] != null;
     final movingPiece = currentState.board[move.from]!;
-    final nextBoard = List<Piece?>.from(currentState.board);
+    final nextBoard = [...currentState.board];
     nextBoard[move.to] = movingPiece;
     nextBoard[move.from] = null;
     final nextTurn = currentState.currentTurn == Side.red
@@ -362,38 +356,29 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     );
   }
 
-  void _onUndoRequested(UndoRequested event, Emitter<GameState> emit) {
+  void _onUndoRequested(UndoRequested event, GameEmitter emit) {
     if (state.isAiThinking) return;
-
-    // Chế độ 2 người chơi: Chỉ cần có ít nhất 1 nước đi (fenHistory >= 2) là lùi 1 nước
     if (state.gameMode == GameMode.twoPlayers) {
       if (state.fenHistory.length < 2) return;
       SoundHelper.playMove();
-      final updatedHistory = List<String>.from(state.fenHistory)..removeLast();
+      final updatedHistory = [...state.fenHistory]..removeLast();
       _restoreFromHistory(updatedHistory, emit);
       return;
     }
-
-    // Chế độ Đấu với Máy: Lùi 2 nước để trả về đúng lượt người chơi
     final minHistoryLength = state.isPlayerFirst ? 2 : 3;
     if (state.fenHistory.length < minHistoryLength) return;
-
     SoundHelper.playMove();
-    final updatedHistory = List<String>.from(state.fenHistory);
+    final updatedHistory = [...state.fenHistory];
     if (state.currentTurn == state.playerSide && updatedHistory.length >= 3) {
       updatedHistory.removeLast();
       updatedHistory.removeLast();
     } else {
       updatedHistory.removeLast();
     }
-
     _restoreFromHistory(updatedHistory, emit);
   }
 
-  void _restoreFromHistory(
-    List<String> updatedHistory,
-    Emitter<GameState> emit,
-  ) {
+  void _restoreFromHistory(StringList updatedHistory, GameEmitter emit) {
     final previousFen = updatedHistory.last;
     final previousBoard = FenHelper.fenToBoard(previousFen);
     final previousTurn = FenHelper.getTurnFromFen(previousFen);

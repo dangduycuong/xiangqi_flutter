@@ -12,6 +12,7 @@ import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/widgets/board_painter.dart';
 import 'package:xiangqi_flutter/presentation/widgets/piece_widget.dart';
+import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 typedef PieceList = List<Piece>;
 
@@ -119,7 +120,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(s.missingGeneralsError),
-          backgroundColor: Colors.red.shade800,
+          backgroundColor: Colors.red.shade900,
         ),
       );
       return;
@@ -150,7 +151,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(s.missingGeneralsError),
-          backgroundColor: Colors.red.shade800,
+          backgroundColor: Colors.red.shade900,
         ),
       );
       return;
@@ -159,48 +160,109 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
     final controller = TextEditingController();
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF3E2716),
-        title: Text(
-          s.savePuzzle,
-          style: const TextStyle(color: Color(0xFFFFECB3)),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: s.puzzleNameHint,
-            hintStyle: const TextStyle(color: Colors.white38),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFFCA28)),
-            ),
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                decoration: BoxDecoration(
+                  color: WoodenColors.panelCream,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: WoodenColors.woodMid, width: 5),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      s.savePuzzle,
+                      style: const TextStyle(
+                        color: WoodenColors.textDarkBrown,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'serif',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: controller,
+                      autofocus: true,
+                      style: const TextStyle(
+                        color: WoodenColors.textDarkBrown,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFFE7D0A9),
+                        hintText: s.puzzleNameHint,
+                        hintStyle: TextStyle(
+                          color: WoodenColors.textDarkBrown.withValues(
+                            alpha: 0.5,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: WoodenColors.woodMid,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GestureDetector(
+                      onTap: () async {
+                        final fen = FenHelper.boardToFen(_board, _firstTurn);
+                        await CustomPuzzleStorage.savePuzzle(
+                          title: controller.text,
+                          fen: fen,
+                        );
+                        if (dialogCtx.mounted) Navigator.pop(dialogCtx, true);
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(24),
+                          gradient: const LinearGradient(
+                            colors: [
+                              WoodenColors.woodLight,
+                              WoodenColors.woodMid,
+                            ],
+                          ),
+                          border: Border.all(
+                            color: WoodenColors.woodDark,
+                            width: 1.8,
+                          ),
+                        ),
+                        child: Text(
+                          s.savePuzzle,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: WoodenColors.textDarkBrown,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: -12,
+                right: -10,
+                child: WoodenCircleButton(
+                  icon: Icons.close_rounded,
+                  size: 38,
+                  onPressed: () => Navigator.pop(dialogCtx, false),
+                ),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx, false),
-            child: Text(
-              s.cancel,
-              style: const TextStyle(color: Colors.white54),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.amber.shade700,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final fen = FenHelper.boardToFen(_board, _firstTurn);
-              await CustomPuzzleStorage.savePuzzle(
-                title: controller.text,
-                fen: fen,
-              );
-              if (dialogCtx.mounted) Navigator.pop(dialogCtx, true);
-            },
-            child: Text(s.savePuzzle),
-          ),
-        ],
       ),
     );
 
@@ -214,178 +276,301 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
     }
   }
 
+  Widget _buildTurnButton({
+    required String label,
+    required Side side,
+    required Color badgeColor,
+  }) {
+    final selected = _firstTurn == side;
+    return GestureDetector(
+      onTap: () => setState(() => _firstTurn = side),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: selected
+              ? const LinearGradient(
+                  colors: [WoodenColors.woodLight, WoodenColors.woodMid],
+                )
+              : null,
+          color: selected ? null : Colors.black38,
+          border: Border.all(
+            color: selected
+                ? Colors.amberAccent
+                : WoodenColors.goldBorder.withValues(alpha: 0.4),
+            width: selected ? 2.0 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 16,
+              color: selected ? badgeColor : Colors.white54,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? WoodenColors.textDarkBrown
+                    : const Color(0xFFFFECB3),
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings(widget.language);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1F1209),
-      appBar: AppBar(
-        title: Text(s.customBoardEditor),
-        backgroundColor: const Color(0xFF3E2716),
-        foregroundColor: const Color(0xFFFFECB3),
-        actions: [
-          TextButton.icon(
-            onPressed: _clearToOnlyGenerals,
-            icon: const Icon(
-              Icons.delete_sweep_rounded,
-              color: Colors.amberAccent,
-              size: 20,
-            ),
-            label: Text(
-              s.clearBoard,
-              style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
-            ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.center,
+            radius: 1.1,
+            colors: [WoodenColors.bgLight, WoodenColors.bgDark],
           ),
-          TextButton.icon(
-            onPressed: _resetFullBoard,
-            icon: const Icon(
-              Icons.grid_on_rounded,
-              color: Colors.white70,
-              size: 18,
-            ),
-            label: Text(
-              s.resetBoard,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ChoiceChip(
-                    label: Text(
-                      s.redSide,
-                      style: TextStyle(
-                        color: _firstTurn == Side.red
-                            ? Colors.white
-                            : Colors.white70,
-                        fontWeight: FontWeight.bold,
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  children: [
+                    WoodenCircleButton(
+                      icon: Icons.reply_rounded,
+                      size: 42,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.customBoardEditor,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFFFFECB3),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'serif',
+                        ),
                       ),
                     ),
-                    selected: _firstTurn == Side.red,
-                    selectedColor: const Color(0xFFC62828),
-                    backgroundColor: const Color(0xFF2C1E12),
-                    checkmarkColor: Colors.white,
-                    onSelected: (_) => setState(() => _firstTurn = Side.red),
-                  ),
-                  const SizedBox(width: 12),
-                  ChoiceChip(
-                    label: Text(
-                      s.blackSide,
-                      style: TextStyle(
-                        color: _firstTurn == Side.black
-                            ? Colors.white
-                            : Colors.white70,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    WoodenCircleButton(
+                      icon: Icons.delete_sweep_rounded,
+                      tooltip: s.clearBoard,
+                      size: 42,
+                      onPressed: _clearToOnlyGenerals,
                     ),
-                    selected: _firstTurn == Side.black,
-                    selectedColor: Colors.grey.shade800,
-                    backgroundColor: const Color(0xFF2C1E12),
-                    checkmarkColor: Colors.white,
-                    onSelected: (_) => setState(() => _firstTurn = Side.black),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    WoodenCircleButton(
+                      icon: Icons.grid_on_rounded,
+                      tooltip: s.resetBoard,
+                      size: 42,
+                      onPressed: _resetFullBoard,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: AspectRatio(
-                    aspectRatio: 9 / 10,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final pieceSize = (constraints.maxWidth / 9) * 0.88;
-                        return Stack(
-                          children: [
-                            Positioned.fill(
-                              child: CustomPaint(painter: BoardPainter()),
-                            ),
-                            GridView.builder(
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: BoardConstants.cols,
-                                  ),
-                              itemCount: BoardConstants.totalSquares,
-                              itemBuilder: (context, index) {
-                                final piece = _board[index];
-                                return GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _onSquareTap(index),
-                                  child: Center(
-                                    child: piece != null
-                                        ? PieceWidget(
-                                            piece: piece,
-                                            isSelected: false,
-                                            size: pieceSize,
-                                          )
-                                        : Container(
-                                            width: 10,
-                                            height: 10,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: Colors.brown.withValues(
-                                                alpha: 0.25,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildTurnButton(
+                      label: s.redSide,
+                      side: Side.red,
+                      badgeColor: const Color(0xFFB71C1C),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildTurnButton(
+                      label: s.blackSide,
+                      side: Side.black,
+                      badgeColor: const Color(0xFF1E1E1E),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF5D3A1A),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: WoodenColors.goldBorder,
+                          width: 2.2,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black54,
+                            blurRadius: 14,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: 9 / 10,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final pieceSize = (constraints.maxWidth / 9) * 0.88;
+                            return Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: CustomPaint(painter: BoardPainter()),
+                                ),
+                                GridView.builder(
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: BoardConstants.cols,
+                                      ),
+                                  itemCount: BoardConstants.totalSquares,
+                                  itemBuilder: (context, index) {
+                                    final piece = _board[index];
+                                    return GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _onSquareTap(index),
+                                      child: Center(
+                                        child: piece != null
+                                            ? PieceWidget(
+                                                piece: piece,
+                                                isSelected: false,
+                                                size: pieceSize,
+                                              )
+                                            : Container(
+                                                width: 10,
+                                                height: 10,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: Colors.brown
+                                                      .withValues(alpha: 0.25),
+                                                ),
                                               ),
-                                            ),
-                                          ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        );
-                      },
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
+              Container(
+                margin: const EdgeInsets.fromLTRB(10, 2, 10, 10),
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                decoration: BoxDecoration(
+                  color: WoodenColors.panelCream,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: WoodenColors.woodMid, width: 3),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black45,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    _buildPaletteRow(_redPalette),
+                    const SizedBox(height: 6),
+                    _buildPaletteRow(_blackPalette, includeEraser: true),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _buildWoodenActionBtn(
+                          icon: Icons.bookmark_add_rounded,
+                          label: s.savePuzzle,
+                          colors: const [
+                            WoodenColors.woodLight,
+                            WoodenColors.woodMid,
+                          ],
+                          textColor: WoodenColors.textDarkBrown,
+                          onTap: () => _showSaveDialog(s),
+                        ),
+                        _buildWoodenActionBtn(
+                          icon: Icons.play_arrow_rounded,
+                          label: s.playNow,
+                          colors: const [Color(0xFFB71C1C), Color(0xFF7F0000)],
+                          textColor: const Color(0xFFFFECB3),
+                          onTap: () => _playImmediately(s),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWoodenActionBtn({
+    required IconData icon,
+    required String label,
+    required List<Color> colors,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: colors,
+          ),
+          border: Border.all(color: WoodenColors.woodDark, width: 1.8),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black26,
+              offset: Offset(0, 3),
+              blurRadius: 4,
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-              color: const Color(0xFF2C1E12),
-              child: Column(
-                children: [
-                  _buildPaletteRow(_redPalette),
-                  const SizedBox(height: 6),
-                  _buildPaletteRow(_blackPalette, includeEraser: true),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: () => _showSaveDialog(s),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF5D4037),
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: const Icon(Icons.bookmark_add_rounded, size: 18),
-                        label: Text(s.savePuzzle),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () => _playImmediately(s),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2E7D32),
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                        label: Text(
-                          s.playNow,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: textColor, size: 19),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: textColor,
+                fontWeight: FontWeight.w900,
+                fontSize: 13.5,
               ),
             ),
           ],
@@ -424,18 +609,20 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: _selectedBrush == null
-                        ? Colors.redAccent
-                        : Colors.white12,
+                        ? const Color(0xFFB71C1C)
+                        : WoodenColors.woodDark.withValues(alpha: 0.25),
                     border: Border.all(
                       color: _selectedBrush == null
                           ? Colors.amberAccent
-                          : Colors.white24,
+                          : WoodenColors.woodDark,
                       width: 2,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.cleaning_services_rounded,
-                    color: Colors.white,
+                    color: _selectedBrush == null
+                        ? Colors.white
+                        : WoodenColors.textDarkBrown,
                     size: 18,
                   ),
                 ),

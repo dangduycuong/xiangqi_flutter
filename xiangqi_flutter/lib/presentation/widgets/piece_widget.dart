@@ -41,10 +41,16 @@ class PieceWidget extends StatelessWidget {
     final isRed = piece.side == Side.red;
     final mainColor = isRed ? const Color(0xFFC62828) : const Color(0xFF1A2327);
 
-    return AnimatedScale(
-      scale: isSelected ? 1.16 : 1.0,
+    // Màu nâu gỗ trầm đồng bộ với phong cách cổ phong
+    const indicatorBrown = Color(0xFF4A1F05);
+
+    return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOutBack,
+      curve: Curves.easeOutCubic,
+      transform: Matrix4.identity()
+        ..translate(0.0, isSelected ? -6.0 : 0.0)
+        ..scale(isSelected ? 1.15 : 1.0),
+      transformAlignment: Alignment.center,
       child: Transform.rotate(
         angle: isUpsideDown ? math.pi : 0,
         child: Container(
@@ -52,7 +58,6 @@ class PieceWidget extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            // Hiệu ứng bề mặt quân cờ ngà voi / gỗ hoàng dương nổi khối 3D
             gradient: const RadialGradient(
               center: Alignment(-0.3, -0.35),
               radius: 0.85,
@@ -60,25 +65,20 @@ class PieceWidget extends StatelessWidget {
               stops: [0.0, 0.65, 1.0],
             ),
             border: Border.all(
-              color: isSelected
-                  ? const Color(0xFFFFD54F)
-                  : const Color(0xFF8D6E63),
-              width: isSelected ? 3.0 : 1.8,
+              color: isSelected ? indicatorBrown : const Color(0xFF8D6E63),
+              width: isSelected ? 2.8 : 1.8,
             ),
             boxShadow: [
-              // Đế quân cờ tạo độ dày 3D
               const BoxShadow(
                 color: Color(0xFF3E2723),
                 offset: Offset(0, 3),
                 blurRadius: 1,
               ),
               BoxShadow(
-                color: isSelected
-                    ? const Color(0xFFFFCA28).withValues(alpha: 0.75)
-                    : Colors.black.withValues(alpha: 0.45),
+                color: Colors.black.withValues(alpha: isSelected ? 0.55 : 0.45),
+                offset: Offset(0, isSelected ? 12 : 3),
                 blurRadius: isSelected ? 12 : 5,
-                spreadRadius: isSelected ? 2 : 0,
-                offset: Offset(0, isSelected ? 5 : 3),
+                spreadRadius: isSelected ? -1 : 0,
               ),
             ],
           ),
@@ -87,8 +87,10 @@ class PieceWidget extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: mainColor.withValues(alpha: 0.65),
-                width: 1.4,
+                color: isSelected
+                    ? indicatorBrown
+                    : mainColor.withValues(alpha: 0.65),
+                width: isSelected ? 1.8 : 1.4,
               ),
             ),
             child: Center(

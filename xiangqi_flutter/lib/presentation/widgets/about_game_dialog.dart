@@ -23,6 +23,8 @@ class AboutGameDialog extends StatelessWidget {
       AppLanguage.en => 'About & Open Source License',
       AppLanguage.zhHans => '关于与开源许可',
       AppLanguage.zhHant => '關於與開源許可',
+      AppLanguage.ja => 'アプリについて・ライセンス',
+      AppLanguage.ko => '앱 정보 및 오픈소스 라이선스',
     };
 
     final descText = switch (language) {
@@ -30,6 +32,9 @@ class AboutGameDialog extends StatelessWidget {
       AppLanguage.en => 'A clean, traditional Xiangqi game featuring multi-level AI, classic endgame puzzles, custom board editor, and 2-player pass-and-play.',
       AppLanguage.zhHans => '简约古风中国象棋，支持多级人机对弈、经典残局闯关、自定义摆棋及双面对弈模式。',
       AppLanguage.zhHant => '簡約古風中國象棋，支持多級人機對弈、經典殘局闖關、自定義擺棋及雙面對弈模式。',
+      AppLanguage.ja =>
+        '洗練された木目調の伝統的な中国象棋（シャンチー）ゲーム。多段階のAI対局、詰将棋（残局）、盤面編集、2人対局モードを搭載。',
+      AppLanguage.ko => '깔끔한 전통 원목 스타일의 샹치(중국장기) 게임입니다. 다양한 난이도의 AI 대국, 고전 묘수풀이, 기물 배치, 2인 대국 모드를 지원합니다.',
     };
 
     final engineNotice = switch (language) {
@@ -39,6 +44,8 @@ class AboutGameDialog extends StatelessWidget {
         '象棋引擎采用开源项目 Pikafish（基于 Stockfish），遵循 GNU 通用公共许可证 v3.0 (GPL-3.0) 发布。',
       AppLanguage.zhHant =>
         '象棋引擎採用開源項目 Pikafish（基於 Stockfish），遵循 GNU 通用公共許可證 v3.0 (GPL-3.0) 發布。',
+      AppLanguage.ja => '思考エンジンには Stockfish 派生のオープンソース「Pikafish」を使用しており、GNU 一般公衆利用許諾書 v3.0 (GPL-3.0) に基づき公開されています。',
+      AppLanguage.ko => 'AI 엔진은 Stockfish 기반 오픈소스인 Pikafish를 사용하며, GNU 일반 공중 사용 허가서 v3.0 (GPL-3.0)에 따라 배포됩니다.',
     };
 
     final licenseBtnText = switch (language) {
@@ -46,6 +53,8 @@ class AboutGameDialog extends StatelessWidget {
       AppLanguage.en => 'View GPL-3.0 License',
       AppLanguage.zhHans => '查看开源许可证',
       AppLanguage.zhHant => '查看開源許可證',
+      AppLanguage.ja => 'GPL-3.0 ライセンスを表示',
+      AppLanguage.ko => 'GPL-3.0 라이선스 보기',
     };
 
     return Dialog(

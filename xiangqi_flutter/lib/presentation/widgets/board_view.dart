@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/constants/board_constants.dart';
@@ -17,7 +19,6 @@ class BoardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTwoPlayers = state.gameMode == GameMode.twoPlayers;
-    // Phe nằm ở nửa trên bàn cờ (mặc định là Đen; nếu đảo chiều bàn cờ thì là Đỏ)
     final topSide = state.isBoardFlipped ? Side.red : Side.black;
 
     return AspectRatio(
@@ -107,22 +108,28 @@ class BoardView extends StatelessWidget {
                               ),
                             ),
                           ),
+                        // Điểm nước đi hợp lệ (ô trống -> sao xanh điện quang; có quân địch -> tâm ngắm tiêu diệt)
                         if (isValidMove)
-                          Container(
-                            width: piece == null ? 16 : pieceSize,
-                            height: piece == null ? 16 : pieceSize,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: piece == null
-                                  ? Colors.green.withValues(alpha: 0.75)
-                                  : Colors.redAccent.withValues(alpha: 0.35),
-                              border: piece != null
-                                  ? Border.all(
-                                      color: Colors.redAccent,
-                                      width: 2.5,
-                                    )
-                                  : null,
-                            ),
+                          IgnorePointer(
+                            child: piece == null
+                                ? Container(
+                                    width: 16,
+                                    height: 16,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: const Color(0xFF4A1F05),
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                  )
+                                : CustomPaint(
+                                    size: Size(
+                                      pieceSize * 1.12,
+                                      pieceSize * 1.12,
+                                    ),
+                                    painter: _TargetCrosshairPainter(),
+                                  ),
                           ),
                       ],
                     ),
@@ -148,4 +155,72 @@ class BoardView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Vẽ tâm ngắm tiêu diệt màu Đỏ Chu Sa cổ phong sắc nét
+class _TargetCrosshairPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerRadius = size.width * 0.45;
+    final innerRadius = size.width * 0.38;
+
+    const scopeRed = Color(0xFFD50000);
+
+    // 1. Vòng tròn dày bên ngoài
+    final outerPaint = Paint()
+      ..color = scopeRed
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6;
+    canvas.drawCircle(center, outerRadius, outerPaint);
+
+    // 2. Vòng tròn mảnh đồng tâm bên trong
+    final innerPaint = Paint()
+      ..color = scopeRed
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    canvas.drawCircle(center, innerRadius, innerPaint);
+
+    // 3. 4 vạch chữ thập chính (nhô ra ngoài vòng dày và chĩa nhẹ vào trong vòng mảnh)
+    final mainTickPaint = Paint()
+      ..color = scopeRed
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.butt;
+
+    final mainOut = outerRadius + size.width * 0.11;
+    final mainIn = innerRadius - size.width * 0.05;
+
+    for (int i = 0; i < 4; i++) {
+      final angle = i * (math.pi / 2);
+      final cosA = math.cos(angle);
+      final sinA = math.sin(angle);
+      canvas.drawLine(
+        Offset(center.dx + cosA * mainIn, center.dy + sinA * mainIn),
+        Offset(center.dx + cosA * mainOut, center.dy + sinA * mainOut),
+        mainTickPaint,
+      );
+    }
+
+    // 4. 4 vạch chia góc chéo 45 độ nối giữa vòng trong và vòng ngoài
+    final subTickPaint = Paint()
+      ..color = scopeRed
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.butt;
+
+    for (int i = 0; i < 4; i++) {
+      final angle = (math.pi / 4) + i * (math.pi / 2);
+      final cosA = math.cos(angle);
+      final sinA = math.sin(angle);
+      canvas.drawLine(
+        Offset(center.dx + cosA * innerRadius, center.dy + sinA * innerRadius),
+        Offset(center.dx + cosA * outerRadius, center.dy + sinA * outerRadius),
+        subTickPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

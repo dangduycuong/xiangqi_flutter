@@ -82,7 +82,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           gradient: selected
@@ -110,29 +110,43 @@ class _NewGameDialogState extends State<NewGameDialog> {
               : null,
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               selected
                   ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked_rounded,
-              size: 17,
+              size: 16,
               color: selected
                   ? (activeBadgeColor ?? const Color(0xFF8E1C1C))
                   : WoodenColors.woodDark.withValues(alpha: 0.55),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: WoodenColors.textDarkBrown,
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: WoodenColors.textDarkBrown,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSymmetricPair(Widget left, Widget right) {
+    return Row(
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 10),
+        Expanded(child: right),
+      ],
     );
   }
 
@@ -144,7 +158,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 430),
+        constraints: const BoxConstraints(maxWidth: 420),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -180,117 +194,114 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     ),
                     const Divider(color: WoodenColors.woodMid, height: 22),
 
-                    // 1. Chế độ chơi
                     _buildSectionTitle(s.gameModeLabel),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      children: [
-                        _buildWoodenOption(
-                          label: s.vsAiMode,
-                          selected: _selectedMode == GameMode.vsAi,
-                          onTap: () =>
-                              setState(() => _selectedMode = GameMode.vsAi),
-                        ),
-                        _buildWoodenOption(
-                          label: s.twoPlayersMode,
-                          selected: _selectedMode == GameMode.twoPlayers,
-                          onTap: () => setState(
-                            () => _selectedMode = GameMode.twoPlayers,
-                          ),
-                        ),
-                      ],
+                    _buildSymmetricPair(
+                      _buildWoodenOption(
+                        label: s.vsAiMode,
+                        selected: _selectedMode == GameMode.vsAi,
+                        onTap: () =>
+                            setState(() => _selectedMode = GameMode.vsAi),
+                      ),
+                      _buildWoodenOption(
+                        label: s.twoPlayersMode,
+                        selected: _selectedMode == GameMode.twoPlayers,
+                        onTap: () =>
+                            setState(() => _selectedMode = GameMode.twoPlayers),
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    // 2. Chọn màu quân & Lượt đi
+
                     if (_selectedMode == GameMode.vsAi) ...[
                       _buildSectionTitle(s.chooseColorLabel),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          _buildWoodenOption(
-                            label: s.redSide,
-                            selected: _selectedSide == Side.red,
-                            activeBadgeColor: const Color(0xFFB71C1C),
-                            onTap: () =>
-                                setState(() => _selectedSide = Side.red),
-                          ),
-                          _buildWoodenOption(
-                            label: s.blackSide,
-                            selected: _selectedSide == Side.black,
-                            activeBadgeColor: const Color(0xFF1E1E1E),
-                            onTap: () =>
-                                setState(() => _selectedSide = Side.black),
-                          ),
-                        ],
+                      _buildSymmetricPair(
+                        _buildWoodenOption(
+                          label: s.redSide,
+                          selected: _selectedSide == Side.red,
+                          activeBadgeColor: const Color(0xFFB71C1C),
+                          onTap: () => setState(() => _selectedSide = Side.red),
+                        ),
+                        _buildWoodenOption(
+                          label: s.blackSide,
+                          selected: _selectedSide == Side.black,
+                          activeBadgeColor: const Color(0xFF1E1E1E),
+                          onTap: () =>
+                              setState(() => _selectedSide = Side.black),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       _buildSectionTitle(s.firstTurnLabel),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          _buildWoodenOption(
-                            label: s.playerFirst,
-                            selected: _isPlayerFirst,
-                            onTap: () => setState(() => _isPlayerFirst = true),
-                          ),
-                          _buildWoodenOption(
-                            label: s.aiFirst,
-                            selected: !_isPlayerFirst,
-                            onTap: () => setState(() => _isPlayerFirst = false),
-                          ),
-                        ],
+                      _buildSymmetricPair(
+                        _buildWoodenOption(
+                          label: s.playerFirst,
+                          selected: _isPlayerFirst,
+                          onTap: () => setState(() => _isPlayerFirst = true),
+                        ),
+                        _buildWoodenOption(
+                          label: s.aiFirst,
+                          selected: !_isPlayerFirst,
+                          onTap: () => setState(() => _isPlayerFirst = false),
+                        ),
                       ),
                     ] else ...[
                       _buildSectionTitle(s.firstTurnLabel),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          _buildWoodenOption(
-                            label: s.redSide,
-                            selected: _selectedSide == Side.red,
-                            activeBadgeColor: const Color(0xFFB71C1C),
-                            onTap: () => setState(() {
-                              _selectedSide = Side.red;
-                              _isPlayerFirst = true;
-                            }),
-                          ),
-                          _buildWoodenOption(
-                            label: s.blackSide,
-                            selected: _selectedSide == Side.black,
-                            activeBadgeColor: const Color(0xFF1E1E1E),
-                            onTap: () => setState(() {
-                              _selectedSide = Side.black;
-                              _isPlayerFirst = true;
-                            }),
-                          ),
-                        ],
+                      _buildSymmetricPair(
+                        _buildWoodenOption(
+                          label: s.redSide,
+                          selected: _selectedSide == Side.red,
+                          activeBadgeColor: const Color(0xFFB71C1C),
+                          onTap: () => setState(() {
+                            _selectedSide = Side.red;
+                            _isPlayerFirst = true;
+                          }),
+                        ),
+                        _buildWoodenOption(
+                          label: s.blackSide,
+                          selected: _selectedSide == Side.black,
+                          activeBadgeColor: const Color(0xFF1E1E1E),
+                          onTap: () => setState(() {
+                            _selectedSide = Side.black;
+                            _isPlayerFirst = true;
+                          }),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 16),
-
-                    // 3. Thời gian mỗi bên
                     _buildSectionTitle(s.timeLimitLabel),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: TimeLimit.values
-                          .map(
-                            (limit) => _buildWoodenOption(
-                              label: _formatTimeLimit(limit, s),
-                              selected: _selectedTimeLimit == limit,
-                              onTap: () =>
-                                  setState(() => _selectedTimeLimit = limit),
-                            ),
-                          )
-                          .toList(),
+                    _buildSymmetricPair(
+                      _buildWoodenOption(
+                        label: _formatTimeLimit(TimeLimit.unlimited, s),
+                        selected: _selectedTimeLimit == TimeLimit.unlimited,
+                        onTap: () => setState(
+                          () => _selectedTimeLimit = TimeLimit.unlimited,
+                        ),
+                      ),
+                      _buildWoodenOption(
+                        label: _formatTimeLimit(TimeLimit.min10, s),
+                        selected: _selectedTimeLimit == TimeLimit.min10,
+                        onTap: () => setState(
+                          () => _selectedTimeLimit = TimeLimit.min10,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildSymmetricPair(
+                      _buildWoodenOption(
+                        label: _formatTimeLimit(TimeLimit.min15, s),
+                        selected: _selectedTimeLimit == TimeLimit.min15,
+                        onTap: () => setState(
+                          () => _selectedTimeLimit = TimeLimit.min15,
+                        ),
+                      ),
+                      _buildWoodenOption(
+                        label: _formatTimeLimit(TimeLimit.min30, s),
+                        selected: _selectedTimeLimit == TimeLimit.min30,
+                        onTap: () => setState(
+                          () => _selectedTimeLimit = TimeLimit.min30,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 22),
 
-                    // Nút Bắt đầu lớn bằng gỗ dập nổi
                     GestureDetector(
                       onTap: () {
                         Navigator.pop(context);
@@ -354,8 +365,6 @@ class _NewGameDialogState extends State<NewGameDialog> {
                 ),
               ),
             ),
-
-            // Nút X tròn góc trên bên phải
             Positioned(
               top: -12,
               right: -10,

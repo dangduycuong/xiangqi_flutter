@@ -304,9 +304,12 @@ class GameScreen extends StatelessWidget {
                             AppLanguage.en => 'Home',
                             AppLanguage.zhHans => '主页',
                             AppLanguage.zhHant => '主頁',
+                            AppLanguage.ja => 'ホーム',
+                            AppLanguage.ko => '홈',
                           },
                           onPressed: () => Navigator.pop(context),
                         ),
+
                         _buildLabeledCircleButton(
                           icon: Icons.undo_rounded,
                           label: s.undo,
@@ -348,59 +351,82 @@ class GameScreen extends StatelessWidget {
                             AppLanguage.en => 'Flip',
                             AppLanguage.zhHans => '翻转',
                             AppLanguage.zhHant => '翻轉',
+                            AppLanguage.ja => '反転',
+                            AppLanguage.ko => '반전',
                           },
                           onPressed: () => context.read<GameBloc>().add(
                             const BoardFlipped(),
                           ),
                         ),
 
-                        PopupMenuButton<AiDifficulty>(
-                          color: const Color(0xFF3E2716),
-                          initialValue: state.difficulty,
-                          onSelected: (diff) => context.read<GameBloc>().add(
-                            DifficultyChanged(diff),
-                          ),
-                          itemBuilder: (_) => AiDifficulty.values
-                              .map(
-                                (diff) => PopupMenuItem(
-                                  value: diff,
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        diff == state.difficulty
-                                            ? Icons.star_rounded
-                                            : Icons.star_border_rounded,
-                                        color: Colors.amberAccent,
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        s.difficultyLabel(diff.skillLevel),
-                                        style: TextStyle(
-                                          color: diff == state.difficulty
-                                              ? Colors.amberAccent
-                                              : Colors.white,
-                                          fontWeight: FontWeight.bold,
+                        if (!isTwoPlayers)
+                          PopupMenuButton<AiDifficulty>(
+                            color: const Color(0xFF3E2716),
+                            initialValue: state.difficulty,
+                            onSelected: (diff) => context.read<GameBloc>().add(
+                              DifficultyChanged(diff),
+                            ),
+                            itemBuilder: (_) => AiDifficulty.values
+                                .map(
+                                  (diff) => PopupMenuItem(
+                                    value: diff,
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          diff == state.difficulty
+                                              ? Icons.star_rounded
+                                              : Icons.star_border_rounded,
+                                          color: Colors.amberAccent,
+                                          size: 20,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            s.difficultyNameOnly(
+                                              diff.skillLevel,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: diff == state.difficulty
+                                                  ? Colors.amberAccent
+                                                  : Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          s.difficultyStars(diff.skillLevel),
+                                          style: TextStyle(
+                                            color: diff == state.difficulty
+                                                ? Colors.amberAccent
+                                                : Colors.amber.shade200,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 1.0,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              )
-                              .toList(),
-                          child: IgnorePointer(
-                            child: _buildLabeledCircleButton(
-                              icon: Icons.military_tech_rounded,
-                              label: switch (state.language) {
-                                AppLanguage.vi => 'Cấp độ',
-                                AppLanguage.en => 'Level',
-                                AppLanguage.zhHans => '难度',
-                                AppLanguage.zhHant => '難度',
-                              },
-                              onPressed: () {},
+                                )
+                                .toList(),
+                            child: IgnorePointer(
+                              child: _buildLabeledCircleButton(
+                                icon: Icons.military_tech_rounded,
+                                label: switch (state.language) {
+                                  AppLanguage.vi => 'Cấp độ',
+                                  AppLanguage.en => 'Level',
+                                  AppLanguage.zhHans => '难度',
+                                  AppLanguage.zhHant => '難度',
+                                  AppLanguage.ja => 'レベル',
+                                  AppLanguage.ko => '난이도',
+                                },
+                                onPressed: () {},
+                              ),
                             ),
                           ),
-                        ),
+
                         if (nextPuzzle != null)
                           _buildLabeledCircleButton(
                             icon: Icons.skip_next_rounded,

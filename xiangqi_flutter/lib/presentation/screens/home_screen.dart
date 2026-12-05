@@ -209,7 +209,10 @@ class HomeScreen extends StatelessWidget {
                                 AppLanguage.en => 'ART OF XIANGQI',
                                 AppLanguage.zhHans => '楚河汉界 · 巅峰对弈',
                                 AppLanguage.zhHant => '楚河漢界 · 巔峰對弈',
+                                AppLanguage.ja => '楚河漢界 · 頂上対局',
+                                AppLanguage.ko => '초하한계 · 정상 대국',
                               },
+
                               style: const TextStyle(
                                 color: Color(0xFFFFECB3),
                                 fontSize: 12,

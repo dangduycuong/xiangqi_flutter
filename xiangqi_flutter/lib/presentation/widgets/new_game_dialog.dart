@@ -55,6 +55,8 @@ class _NewGameDialogState extends State<NewGameDialog> {
       AppLanguage.en => '$mins min',
       AppLanguage.zhHans => '$mins 分钟',
       AppLanguage.zhHant => '$mins 分鐘',
+      AppLanguage.ja => '$mins 分',
+      AppLanguage.ko => '$mins분',
     };
   }
 

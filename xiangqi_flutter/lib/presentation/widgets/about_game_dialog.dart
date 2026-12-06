@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
@@ -12,6 +13,13 @@ class AboutGameDialog extends StatelessWidget {
       context: context,
       builder: (_) => AboutGameDialog(language: language),
     );
+  }
+
+  Future<void> _openGithubRepo() async {
+    final uri = Uri.parse('https://github.com');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
@@ -84,6 +92,7 @@ class AboutGameDialog extends StatelessWidget {
                 children: [
                   Text(
                     titleText,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: WoodenColors.textDarkBrown,
                       fontSize: 20,
@@ -112,6 +121,7 @@ class AboutGameDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: const Color(0xFFE7D0A9),
@@ -121,6 +131,7 @@ class AboutGameDialog extends StatelessWidget {
                       ),
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
                           engineNotice,
@@ -131,14 +142,40 @@ class AboutGameDialog extends StatelessWidget {
                             height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        const SelectableText(
-                          'Source: https://github.com/dangduycuong/xiangqi_flutter',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF8E1C1C),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
+                        const SizedBox(height: 10),
+                        InkWell(
+                          onTap: _openGithubRepo,
+                          borderRadius: BorderRadius.circular(8),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 15,
+                                  color: Color(0xFF8E1C1C),
+                                ),
+                                SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'https://github.com/dangduycuong/xiangqi_flutter',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Color(0xFF8E1C1C),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: Color(0xFF8E1C1C),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],

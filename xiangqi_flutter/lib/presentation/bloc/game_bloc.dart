@@ -289,6 +289,11 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       return;
     }
 
+    // Chặn tuyệt đối nếu bàn cờ hiện tại sai luật (tránh crash C++ Pikafish)
+    if (FenHelper.validateBoard(state.board, state.currentTurn) != null) {
+      return;
+    }
+
     emit(state.copyWith(isAiThinking: true));
     final suggestedMove = await _engine.getBestMove(
       state.fenHistory.last,
@@ -365,6 +370,14 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   }
 
   Future<void> _triggerAiTurn(GameState currentState, GameEmitter emit) async {
+    // Chặn tuyệt đối nếu bàn cờ hiện tại sai luật (tránh crash C++ Pikafish)
+    if (FenHelper.validateBoard(currentState.board, currentState.currentTurn) !=
+        null) {
+      _clockTimer?.cancel();
+      emit(currentState.copyWith(isAiThinking: false));
+      return;
+    }
+
     emit(currentState.copyWith(isAiThinking: true));
     final currentFen = currentState.fenHistory.last;
     final aiMove = await _engine.getBestMove(

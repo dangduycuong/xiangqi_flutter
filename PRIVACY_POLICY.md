@@ -22,4 +22,4 @@ Nếu bạn có bất kỳ câu hỏi nào về Chính sách quyền riêng tư 
 ---
 
 ### English Summary
-**Cờ Tướng Offline** respects your privacy. We do not collect personal information, require user accounts, or sell user data. Camera and Photo Library permissions are used strictly to scan Xiangqi board images. Selected images are transmitted securely via HTTPS to AI processing services (Google Gemini API) solely to recognize piece positions and are not permanently stored by us. For inquiries, contact: **[Email Liên Hệ Của Bạn Của Bạn]**.
+**Cờ Tướng Offline** respects your privacy. We do not collect personal information, require user accounts, or sell user data. Camera and Photo Library permissions are used strictly to scan Xiangqi board images. Selected images are transmitted securely via HTTPS to AI processing services (Google Gemini API) solely to recognize piece positions and are not permanently stored by us. For inquiries, contact: **duycuongkma@gmail.com**.

@@ -325,10 +325,19 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                   // Nút mở Xếp Bàn Cờ bên dưới bảng
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E7D32),
-                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xFF9E1C1C),
+                      foregroundColor: const Color(0xFFFFECB3),
+                      elevation: 4,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(24),
+                        side: const BorderSide(
+                          color: WoodenColors.goldBorder,
+                          width: 1.8,
+                        ),
                       ),
                     ),
                     onPressed: () {
@@ -350,7 +359,10 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                     icon: const Icon(Icons.edit_note_rounded, size: 20),
                     label: Text(
                       s.customBoardEditor,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ],

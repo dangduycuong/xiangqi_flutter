@@ -42,6 +42,9 @@ dependencies:
   ffi: ^2.2.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
+  image_picker: ^1.2.4
+  http: ^1.6.0
+  image_cropper: ^8.0.2
 
 dev_dependencies:
   flutter_test:

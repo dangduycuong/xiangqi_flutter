@@ -1,3 +1,6 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:xiangqi_flutter/core/utils/board_scanner_service.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/constants/board_constants.dart';
@@ -35,6 +38,101 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
   Piece? _selectedBrush;
   Side _firstTurn = Side.red;
   int? _maxMoves; // null = không giới hạn số nước
+  final BoardScannerService _scannerService = BoardScannerService();
+  bool _isScanning = false;
+
+  @override
+  void dispose() {
+    _scannerService.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleScanBoard() async {
+    if (_isScanning) return;
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: WoodenColors.panelCream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(
+                Icons.camera_alt_rounded,
+                color: WoodenColors.textDarkBrown,
+              ),
+              title: const Text(
+                'Chụp ảnh bàn cờ',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.photo_library_rounded,
+                color: WoodenColors.textDarkBrown,
+              ),
+              title: const Text(
+                'Chọn từ thư viện ảnh',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    setState(() => _isScanning = true);
+    try {
+      final String? fenResult = await _scannerService.scanBoardFromImage(
+        source,
+      );
+      if (!mounted) return;
+
+      if (fenResult != null) {
+        final newBoard = FenHelper.fenToBoard(fenResult);
+        setState(() {
+          _board = newBoard;
+          _isScanning = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Đã nhận diện thế cờ từ ảnh!')),
+        );
+      } else {
+        setState(() => _isScanning = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không nhận diện được quân cờ nào trong ảnh.'),
+          ),
+        );
+      }
+    } catch (e, stack) {
+      if (!mounted) return;
+      setState(() => _isScanning = false);
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Chi tiết lỗi'),
+          content: SingleChildScrollView(child: SelectableText('$e\n\n$stack')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Đóng'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      if (mounted && _isScanning) {
+        setState(() => _isScanning = false);
+      }
+    }
+  }
 
   static const PieceList _redPalette = [
     Piece(side: Side.red, type: PieceType.general),
@@ -430,6 +528,31 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                         ),
                       ),
                     ),
+                    // --- DÁN NÚT QUÉT ẢNH VÀO ĐÂY ---
+                    if (_isScanning)
+                      const SizedBox(
+                        key: ValueKey('scanning_loader'),
+                        width: 42,
+                        height: 42,
+                        child: Padding(
+                          padding: EdgeInsets.all(10),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Color(0xFFFFECB3),
+                          ),
+                        ),
+                      )
+                    else
+                      WoodenCircleButton(
+                        key: const ValueKey('scan_button'),
+                        icon: Icons.document_scanner_rounded,
+                        tooltip: 'Quét từ ảnh',
+                        size: 42,
+                        onPressed: _handleScanBoard,
+                      ),
+                    const SizedBox(width: 8),
+                    // --- HẾT PHẦN DÁN ---
+
                     WoodenCircleButton(
                       icon: Icons.delete_sweep_rounded,
                       tooltip: s.clearBoard,

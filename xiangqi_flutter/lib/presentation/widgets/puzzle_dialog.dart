@@ -64,6 +64,17 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
     });
   }
 
+  String _formatMoveLimitBadge(AppLanguage lang, int maxMoves) {
+    return switch (lang) {
+      AppLanguage.vi => '$maxMoves nước',
+      AppLanguage.en => '$maxMoves moves',
+      AppLanguage.zhHans => '$maxMoves 步',
+      AppLanguage.zhHant => '$maxMoves 步',
+      AppLanguage.ja => '$maxMoves 手',
+      AppLanguage.ko => '$maxMoves수',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings(widget.language);
@@ -218,8 +229,8 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 3,
-                                    childAspectRatio: 0.88,
-                                    crossAxisSpacing: 10,
+                                    childAspectRatio: 0.78,
+                                    crossAxisSpacing: 8,
                                     mainAxisSpacing: 10,
                                   ),
                               itemCount: displayedPuzzles.length,
@@ -244,10 +255,10 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      // Huy hiệu tròn ngôi sao đánh số giống ảnh 2
+                                      // Huy hiệu tròn ngôi sao đánh số
                                       Container(
-                                        width: 58,
-                                        height: 58,
+                                        width: 54,
+                                        height: 54,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
                                           gradient: const LinearGradient(
@@ -277,7 +288,7 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                                             const Icon(
                                               Icons.star_rounded,
                                               color: Color(0xFF4A2508),
-                                              size: 22,
+                                              size: 20,
                                             ),
                                             Container(
                                               padding:
@@ -294,7 +305,7 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                                                 '${index + 1}',
                                                 style: const TextStyle(
                                                   color: Color(0xFFFFECB3),
-                                                  fontSize: 11,
+                                                  fontSize: 10.5,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                               ),
@@ -310,10 +321,42 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                                         textAlign: TextAlign.center,
                                         style: const TextStyle(
                                           color: WoodenColors.textDarkBrown,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 12,
                                         ),
                                       ),
+                                      if (puzzle.maxMoves != null) ...[
+                                        const SizedBox(height: 2),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF8E1C1C)
+                                                .withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: const Color(0xFF8E1C1C)
+                                                  .withValues(alpha: 0.5),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            _formatMoveLimitBadge(
+                                              widget.language,
+                                              puzzle.maxMoves!,
+                                            ),
+                                            style: const TextStyle(
+                                              color: Color(0xFF8E1C1C),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 );
@@ -341,7 +384,7 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                       ),
                     ),
                     onPressed: () {
-                      final bloc = context.read();
+                      final bloc = context.read<GameBloc>();
                       Navigator.pop(context);
                       Navigator.push(
                         context,

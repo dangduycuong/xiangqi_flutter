@@ -34,6 +34,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
   late BoardGrid _board;
   Piece? _selectedBrush;
   Side _firstTurn = Side.red;
+  int? _maxMoves; // null = không giới hạn số nước
 
   static const PieceList _redPalette = [
     Piece(side: Side.red, type: PieceType.general),
@@ -186,6 +187,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
       difficulty: PuzzleDifficulty.hard,
       fen: fen,
       isCustom: true,
+      maxMoves: _maxMoves,
       titles: {
         AppLanguage.vi: s.customBoardEditor,
         AppLanguage.en: s.customBoardEditor,
@@ -275,6 +277,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                         await CustomPuzzleStorage.savePuzzle(
                           title: controller.text,
                           fen: fen,
+                          maxMoves: _maxMoves,
                         );
                         if (dialogCtx.mounted) Navigator.pop(dialogCtx, true);
                       },
@@ -444,24 +447,31 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
                     _buildTurnButton(
                       label: s.redSide,
                       side: Side.red,
                       badgeColor: const Color(0xFFB71C1C),
                     ),
-                    const SizedBox(width: 12),
                     _buildTurnButton(
                       label: s.blackSide,
                       side: Side.black,
                       badgeColor: const Color(0xFF1E1E1E),
                     ),
+                    _buildMoveLimitSelector(),
                   ],
                 ),
               ),
+
               Expanded(
                 child: Center(
                   child: Padding(
@@ -586,6 +596,83 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMoveLimitSelector() {
+    final limitLabel = switch (widget.language) {
+      AppLanguage.vi => _maxMoves == null ? 'Nước: ∞' : 'Tối đa: $_maxMoves',
+      AppLanguage.en => _maxMoves == null ? 'Moves: ∞' : 'Max: $_maxMoves',
+      AppLanguage.zhHans => _maxMoves == null ? '步数: ∞' : '限 $_maxMoves 步',
+      AppLanguage.zhHant => _maxMoves == null ? '步數: ∞' : '限 $_maxMoves 步',
+      AppLanguage.ja => _maxMoves == null ? '手数: ∞' : '$_maxMoves 手以内',
+      AppLanguage.ko => _maxMoves == null ? '수 제한: ∞' : '$_maxMoves수 이내',
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: _maxMoves != null ? const Color(0xFF5D3A1A) : Colors.black38,
+        border: Border.all(
+          color: _maxMoves != null
+              ? Colors.amberAccent
+              : WoodenColors.goldBorder.withValues(alpha: 0.4),
+          width: _maxMoves != null ? 1.8 : 1.0,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_maxMoves != null)
+            GestureDetector(
+              onTap: () => setState(() {
+                if (_maxMoves! <= 1) {
+                  _maxMoves = null;
+                } else {
+                  _maxMoves = _maxMoves! - 1;
+                }
+              }),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(
+                  Icons.remove_circle_outline_rounded,
+                  size: 18,
+                  color: Color(0xFFFFECB3),
+                ),
+              ),
+            ),
+          GestureDetector(
+            onTap: () => setState(() {
+              _maxMoves = _maxMoves == null ? 5 : null;
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                limitLabel,
+                style: const TextStyle(
+                  color: Color(0xFFFFECB3),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(() {
+              _maxMoves = (_maxMoves ?? 0) + 1;
+            }),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(
+                Icons.add_circle_outline_rounded,
+                size: 18,
+                color: Color(0xFFFFECB3),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

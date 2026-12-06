@@ -48,6 +48,7 @@ class GameState extends Equatable {
   final int blackSecondsLeft;
   final AppLanguage language;
   final XiangqiPuzzle? activePuzzle;
+  final int? puzzleMovesLeft;
 
   const GameState({
     this.gameMode = GameMode.vsAi,
@@ -71,6 +72,7 @@ class GameState extends Equatable {
     this.blackSecondsLeft = 0,
     this.language = AppLanguage.vi,
     this.activePuzzle,
+    this.puzzleMovesLeft,
   });
 
   factory GameState.initial({
@@ -132,6 +134,7 @@ class GameState extends Equatable {
     int? blackSecondsLeft,
     AppLanguage? language,
     XiangqiPuzzle? Function()? activePuzzle,
+    int? Function()? puzzleMovesLeft,
   }) {
     return GameState(
       gameMode: gameMode ?? this.gameMode,
@@ -157,6 +160,9 @@ class GameState extends Equatable {
       blackSecondsLeft: blackSecondsLeft ?? this.blackSecondsLeft,
       language: language ?? this.language,
       activePuzzle: activePuzzle != null ? activePuzzle() : this.activePuzzle,
+      puzzleMovesLeft: puzzleMovesLeft != null
+          ? puzzleMovesLeft()
+          : this.puzzleMovesLeft,
     );
   }
 
@@ -183,5 +189,6 @@ class GameState extends Equatable {
     blackSecondsLeft,
     language,
     activePuzzle,
+    puzzleMovesLeft,
   ];
 }

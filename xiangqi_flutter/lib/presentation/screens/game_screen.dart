@@ -40,10 +40,25 @@ class GameScreen extends StatelessWidget {
     if (state.isForcingAiMove) return s.forcingAiMove(sideName);
 
     if (state.activePuzzle != null) {
-      if (state.status == GameStatus.redWon) return s.puzzleSolved;
-      if (state.status == GameStatus.blackWon) return s.aiWon;
-      if (state.status == GameStatus.check)
+      final playerWon =
+          (state.playerSide == Side.red && state.status == GameStatus.redWon) ||
+          (state.playerSide == Side.black &&
+              state.status == GameStatus.blackWon);
+      final playerLost =
+          (state.playerSide == Side.red &&
+              state.status == GameStatus.blackWon) ||
+          (state.playerSide == Side.black && state.status == GameStatus.redWon);
+
+      if (playerWon) return s.puzzleSolved;
+      if (playerLost) {
+        if (state.puzzleMovesLeft != null && state.puzzleMovesLeft! <= 0) {
+          return s.outOfMovesDefeat;
+        }
+        return s.aiWon;
+      }
+      if (state.status == GameStatus.check) {
         return '${s.checkAlert} ($sideName)';
+      }
       return state.activePuzzle!.title(state.language);
     }
 
@@ -95,16 +110,21 @@ class GameScreen extends StatelessWidget {
         final isPuzzleMode = state.activePuzzle != null;
         final isSystemPuzzle = isPuzzleMode && !state.activePuzzle!.isCustom;
         final isPuzzleSolved =
-            isPuzzleMode && state.status == GameStatus.redWon;
+            isPuzzleMode &&
+            ((state.playerSide == Side.red &&
+                    state.status == GameStatus.redWon) ||
+                (state.playerSide == Side.black &&
+                    state.status == GameStatus.blackWon));
         final nextPuzzle = isPuzzleSolved
             ? _getNextPuzzle(state.activePuzzle!)
             : null;
 
         final isAlertBanner =
-            state.status == GameStatus.check ||
-            state.status == GameStatus.redWon ||
-            state.status == GameStatus.blackWon ||
-            state.isForcingAiMove;
+            !isPuzzleSolved &&
+            (state.status == GameStatus.check ||
+                state.status == GameStatus.redWon ||
+                state.status == GameStatus.blackWon ||
+                state.isForcingAiMove);
 
         final canUndo =
             !state.isAiThinking &&
@@ -192,25 +212,18 @@ class GameScreen extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      gradient: isPuzzleSolved
+                      gradient: isAlertBanner
                           ? const LinearGradient(
-                              colors: [Color(0xFF388E3C), Color(0xFF1B5E20)],
+                              colors: [Color(0xFFC62828), Color(0xFF7F0000)],
                             )
-                          : (isAlertBanner
-                                ? const LinearGradient(
-                                    colors: [
-                                      Color(0xFFC62828),
-                                      Color(0xFF7F0000),
-                                    ],
-                                  )
-                                : const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      WoodenColors.woodLight,
-                                      WoodenColors.woodMid,
-                                    ],
-                                  )),
+                          : const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                WoodenColors.woodLight,
+                                WoodenColors.woodMid,
+                              ],
+                            ),
                       border: Border.all(
                         color: isAlertBanner
                             ? Colors.amberAccent
@@ -225,39 +238,67 @@ class GameScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (state.isAiThinking) ...[
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (state.isAiThinking) ...[
+                              const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                _getStatusBannerText(state, s),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: isPuzzleSolved
+                                      ? const Color(0xFF0D5302)
+                                      : (isAlertBanner
+                                            ? const Color(0xFFFFECB3)
+                                            : WoodenColors.textDarkBrown),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  fontFamily: 'serif',
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Flexible(
-                          child: Text(
-                            _getStatusBannerText(state, s),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          ],
+                        ),
+                        if (state.activePuzzle?.maxMoves != null &&
+                            state.puzzleMovesLeft != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            s.puzzleMovesProgress(
+                              state.activePuzzle!.maxMoves!,
+                              state.puzzleMovesLeft!,
+                            ),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: (isAlertBanner || isPuzzleSolved)
-                                  ? const Color(0xFFFFECB3)
-                                  : WoodenColors.textDarkBrown,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              fontFamily: 'serif',
+                              color: isAlertBanner
+                                  ? Colors.amberAccent
+                                  : (state.puzzleMovesLeft! <= 1
+                                        ? const Color(0xFFB71C1C)
+                                        : WoodenColors.woodDark),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
+
                   // HÀNG 3: Khung Bàn cờ trung tâm
                   Expanded(
                     child: Center(
@@ -288,7 +329,6 @@ class GameScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   // HÀNG 4: Các nút thao tác ván cờ (bao gồm nút Home ở đầu hàng)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
@@ -426,14 +466,32 @@ class GameScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-
                         if (nextPuzzle != null)
                           _buildLabeledCircleButton(
                             icon: Icons.skip_next_rounded,
                             label: s.nextPuzzle,
-                            isHighlighted: true,
+                            isHighlighted: false,
                             onPressed: () => context.read<GameBloc>().add(
                               PuzzleStarted(nextPuzzle),
+                            ),
+                          ),
+
+                        if (isPuzzleMode &&
+                            (state.status == GameStatus.redWon ||
+                                state.status == GameStatus.blackWon))
+                          _buildLabeledCircleButton(
+                            icon: Icons.replay_rounded,
+                            label: switch (state.language) {
+                              AppLanguage.vi => 'Chơi lại',
+                              AppLanguage.en => 'Retry',
+                              AppLanguage.zhHans => '重玩',
+                              AppLanguage.zhHant => '重玩',
+                              AppLanguage.ja => 'リトライ',
+                              AppLanguage.ko => '다시하기',
+                            },
+                            isHighlighted: false,
+                            onPressed: () => context.read<GameBloc>().add(
+                              PuzzleStarted(state.activePuzzle!),
                             ),
                           ),
                       ],

@@ -103,6 +103,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         language: state.language,
         status: status,
         activePuzzle: event.puzzle,
+        puzzleMovesLeft: event.puzzle.maxMoves,
       ),
     );
   }
@@ -346,22 +347,41 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       final move = Move(from: state.selectedIndex!, to: tappedIndex);
       final wasForcingAi = state.isForcingAiMove;
 
-      final nextState = _applyMove(
-        state,
-        move,
-      ).copyWith(isForcingAiMove: false);
-      emit(nextState);
+      final nextState = _applyMove(state, move);
+      final isWonByPlayer =
+          nextState.status == GameStatus.redWon ||
+          nextState.status == GameStatus.blackWon;
 
-      if (nextState.status == GameStatus.redWon ||
-          nextState.status == GameStatus.blackWon) {
+      int? nextMovesLeft = state.puzzleMovesLeft;
+      GameStatus finalStatus = nextState.status;
+
+      if (!wasForcingAi && nextMovesLeft != null) {
+        nextMovesLeft = nextMovesLeft - 1;
+        if (!isWonByPlayer && nextMovesLeft <= 0) {
+          finalStatus = state.playerSide == Side.red
+              ? GameStatus.blackWon
+              : GameStatus.redWon;
+          SoundHelper.playCaptureOrCheck();
+        }
+      }
+
+      final updatedState = nextState.copyWith(
+        isForcingAiMove: false,
+        status: finalStatus,
+        puzzleMovesLeft: () => nextMovesLeft,
+      );
+      emit(updatedState);
+
+      if (updatedState.status == GameStatus.redWon ||
+          updatedState.status == GameStatus.blackWon) {
         _clockTimer?.cancel();
         return;
       }
 
       if (state.gameMode == GameMode.vsAi &&
           !wasForcingAi &&
-          nextState.currentTurn != nextState.playerSide) {
-        await _triggerAiTurn(nextState, emit);
+          updatedState.currentTurn != updatedState.playerSide) {
+        await _triggerAiTurn(updatedState, emit);
       }
       return;
     }
@@ -471,6 +491,14 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
       previousStatus = GameStatus.check;
     }
+
+    int? restoredMovesLeft;
+    if (state.activePuzzle?.maxMoves != null) {
+      final playerMovesMade = (updatedHistory.length - 1) ~/ 2;
+      restoredMovesLeft = (state.activePuzzle!.maxMoves! - playerMovesMade)
+          .clamp(0, state.activePuzzle!.maxMoves!);
+    }
+
     emit(
       state.copyWith(
         board: previousBoard,
@@ -482,6 +510,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         status: previousStatus,
         fenHistory: updatedHistory,
         isForcingAiMove: false,
+        puzzleMovesLeft: () => restoredMovesLeft,
       ),
     );
     _startClockIfNeeded(state.timeLimit);

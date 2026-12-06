@@ -9,6 +9,7 @@ class XiangqiPuzzle {
   final Map<AppLanguage, String> titles;
   final Map<AppLanguage, String> hints;
   final bool isCustom;
+  final int? maxMoves;
 
   const XiangqiPuzzle({
     required this.id,
@@ -17,6 +18,7 @@ class XiangqiPuzzle {
     required this.titles,
     required this.hints,
     this.isCustom = false,
+    this.maxMoves,
   });
 
   String title(AppLanguage lang) => titles[lang] ?? titles[AppLanguage.vi]!;
@@ -27,18 +29,19 @@ typedef PuzzleList = List<XiangqiPuzzle>;
 
 class PuzzleConstants {
   static const PuzzleList puzzles = [
-    // ==================== CẤP ĐỘ 1: CƠ BẢN (SÁT PHÁP 1-2 NƯỚC) ====================
+    // ==================== CẤP ĐỘ 1: CƠ BẢN (SÁT PHÁP 1-3 NƯỚC) ====================
     XiangqiPuzzle(
       id: 'p_easy_1',
       difficulty: PuzzleDifficulty.easy,
       fen: '3k5/4a4/9/4N4/9/9/9/4C4/9/4K4 w - - 0 1',
+      maxMoves: 3,
       titles: {
-        AppLanguage.vi: '1. Mã Hậu Pháo (Sát 1 nước)',
-        AppLanguage.en: '1. Horse-Behind-Cannon (Mate in 1)',
-        AppLanguage.zhHans: '1. 马后炮（一步杀）',
-        AppLanguage.zhHant: '1. 馬後砲（一步殺）',
-        AppLanguage.ja: '1. 馬後砲（1手詰め）',
-        AppLanguage.ko: '1. 마후포 (1수 외통수)',
+        AppLanguage.vi: '1. Mã Hậu Pháo (Sát 3 nước)',
+        AppLanguage.en: '1. Horse-Behind-Cannon (Mate in 3)',
+        AppLanguage.zhHans: '1. 马后炮（三步杀）',
+        AppLanguage.zhHant: '1. 馬後砲（三步殺）',
+        AppLanguage.ja: '1. 馬後砲（3手詰め）',
+        AppLanguage.ko: '1. 마후포 (3수 외통수)',
       },
       hints: {
         AppLanguage.vi:
@@ -54,6 +57,7 @@ class PuzzleConstants {
       id: 'p_easy_2',
       difficulty: PuzzleDifficulty.easy,
       fen: '4k4/9/9/9/9/9/9/9/3R5/3K1R3 w - - 0 1',
+      maxMoves: 2,
       titles: {
         AppLanguage.vi: '2. Song Xe Thác (Sát 2 nước)',
         AppLanguage.en: '2. Twin Chariots (Mate in 2)',
@@ -77,6 +81,7 @@ class PuzzleConstants {
       id: 'p_easy_3',
       difficulty: PuzzleDifficulty.easy,
       fen: '3k5/9/9/3N5/9/9/9/9/9/3KR4 w - - 0 1',
+      maxMoves: 2,
       titles: {
         AppLanguage.vi: '3. Ngọa Tào Mã (Sát 2 nước)',
         AppLanguage.en: '3. Crouching Slot Horse (Mate in 2)',
@@ -99,6 +104,7 @@ class PuzzleConstants {
       id: 'p_easy_4',
       difficulty: PuzzleDifficulty.easy,
       fen: '3k5/4P4/9/9/9/9/9/9/9/4K4 w - - 0 1',
+      maxMoves: 1,
       titles: {
         AppLanguage.vi: '4. Bạch Diện Thư Sinh (Sát 1 nước)',
         AppLanguage.en: '4. White-Faced Scholar (Mate in 1)',
@@ -117,12 +123,12 @@ class PuzzleConstants {
         AppLanguage.ko: '홍수가 중앙 줄을 막고 있으니 졸/병을 붙여 외통수를 만드세요.',
       },
     ),
-
-    // ==================== CẤP ĐỘ 2: TRUNG CẤP (SÁT PHÁP 3-4 NƯỚC) ====================
+    // ==================== CẤP ĐỘ 2: TRUNG CẤP (SÁT PHÁP 5-6 NƯỚC) ====================
     XiangqiPuzzle(
       id: 'p_med_1',
       difficulty: PuzzleDifficulty.medium,
       fen: '3k1ab2/4a4/4b4/9/9/9/9/4C4/4R4/4K4 w - - 0 1',
+      maxMoves: 6,
       titles: {
         AppLanguage.vi: '5. Pháo Trống Phá Sĩ Tượng',
         AppLanguage.en: '5. Hollow Cannon Breakthrough',
@@ -145,6 +151,7 @@ class PuzzleConstants {
       id: 'p_med_2',
       difficulty: PuzzleDifficulty.medium,
       fen: '4k4/4a4/3ab4/9/2N6/9/9/9/9/3K1R3 w - - 0 1',
+      maxMoves: 6,
       titles: {
         AppLanguage.vi: '6. Điếu Ngư Mã (Mã Câu Cá)',
         AppLanguage.en: '6. Fishing Horse Trap',
@@ -166,6 +173,7 @@ class PuzzleConstants {
       id: 'p_med_3',
       difficulty: PuzzleDifficulty.medium,
       fen: '3ak4/9/4b4/4P4/9/9/9/3C5/4C4/4K4 w - - 0 1',
+      maxMoves: 6,
       titles: {
         AppLanguage.vi: '7. Thiên Địa Pháo',
         AppLanguage.en: '7. Heaven and Earth Cannons',
@@ -187,6 +195,7 @@ class PuzzleConstants {
       id: 'p_med_4',
       difficulty: PuzzleDifficulty.medium,
       fen: '4k4/4a4/9/3P1P3/9/9/9/9/9/4K4 w - - 0 1',
+      maxMoves: 6,
       titles: {
         AppLanguage.vi: '8. Nhị Quỷ Phách Môn (Hai Tốt Đánh Cửa)',
         AppLanguage.en: '8. Twin Pawns Knocking at the Gate',
@@ -205,11 +214,13 @@ class PuzzleConstants {
         AppLanguage.ko: '두 병을 궁 양옆으로 바짝 붙여 흑장의 퇴로를 완전히 막으세요.',
       },
     ),
+
     // ==================== CẤP ĐỘ 3: CAO CẤP (CỜ THẾ GIANG HỒ) ====================
     XiangqiPuzzle(
       id: 'p_hard_1',
       difficulty: PuzzleDifficulty.hard,
       fen: '2bak4/4a4/4b4/9/9/9/9/4R4/4C4/3K5 w - - 0 1',
+      maxMoves: 10,
       titles: {
         AppLanguage.vi: '9. Đơn Xe Pháo Phá Sĩ Tượng Toàn',
         AppLanguage.en: '9. Chariot & Cannon vs Full Defense',
@@ -222,7 +233,7 @@ class PuzzleConstants {
         AppLanguage.vi: 'Dùng Pháo lồng hoặc Pháo giác kết hợp Xe dồn ép hàng phòng ngự Sĩ Tượng.',
         AppLanguage.en: 'Coordinate the Chariot and Cannon to overload the Advisors and Elephants.',
         AppLanguage.zhHans: '车炮协同牵制士象，寻找破绽一击制胜。',
-        AppLanguage.zhHant: '車砲協同牽制士象，尋找破綻一擊制勝。',
+        AppLanguage.zhHant: '車砲協同牽制士象，尋找破綻一擊制胜。',
         AppLanguage.ja: '車と砲を連携させて士象の守備を揺さぶり、隙を突きます。',
         AppLanguage.ko: '차와 포의 협공으로 사상 수비를 흔들어 빈틈을 노리세요.',
       },
@@ -231,6 +242,7 @@ class PuzzleConstants {
       id: 'p_hard_2',
       difficulty: PuzzleDifficulty.hard,
       fen: '3ak4/9/4b4/9/2b6/9/9/4N4/4R4/4K4 w - - 0 1',
+      maxMoves: 8,
       titles: {
         AppLanguage.vi: '10. Xe Mã Lãnh Huyết',
         AppLanguage.en: '10. Cold-Blooded Chariot & Horse',
@@ -252,6 +264,7 @@ class PuzzleConstants {
       id: 'p_hard_3',
       difficulty: PuzzleDifficulty.hard,
       fen: '3akab2/9/4b4/9/9/9/9/3C1N3/4R4/4K4 w - - 0 1',
+      maxMoves: 10,
       titles: {
         AppLanguage.vi: '11. Tam Tử Quy Biên',
         AppLanguage.en: '11. Three Pieces Returning to the Flank',
@@ -264,7 +277,7 @@ class PuzzleConstants {
         AppLanguage.vi: 'Tập trung cả Xe, Pháo, Mã đánh dồn vào một cánh cung Tướng đối phương.',
         AppLanguage.en: 'Concentrate Chariot, Cannon, and Horse onto a single flank of the palace.',
         AppLanguage.zhHans: '车马炮三子集结一侧，强行攻破九宫。',
-        AppLanguage.zhHant: '車馬砲三子集結一側，強行攻破九宮。',
+        AppLanguage.zhHant: '車馬砲三子集結一側，强行攻破九宫。',
         AppLanguage.ja: '車・馬・砲の3枚を片翼に集中させ、九宮を一気に突破します。',
         AppLanguage.ko: '차, 마, 포 세 기물을 한쪽 측면에 집중시켜 궁을 돌파하세요.',
       },
@@ -273,6 +286,7 @@ class PuzzleConstants {
       id: 'p_hard_4',
       difficulty: PuzzleDifficulty.hard,
       fen: '2baka3/9/4b4/4P4/9/9/9/4C4/3R1R3/4K4 w - - 0 1',
+      maxMoves: 10,
       titles: {
         AppLanguage.vi: '12. Đại Đao Khoét Tim',
         AppLanguage.en: '12. Heart-Piercing Saber',

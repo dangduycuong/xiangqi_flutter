@@ -538,4 +538,22 @@ class AppStrings {
     AppLanguage.ja => '王手！',
     AppLanguage.ko => '장군!',
   };
+
+  String puzzleMovesProgress(int maxMoves, int left) => switch (lang) {
+    AppLanguage.vi => 'Giải thế sau $maxMoves nước • Còn lại: $left',
+    AppLanguage.en => 'Mate in $maxMoves moves • Left: $left',
+    AppLanguage.zhHans => '$maxMoves 步内绝杀 • 剩余: $left',
+    AppLanguage.zhHant => '$maxMoves 步內絕殺 • 剩餘: $left',
+    AppLanguage.ja => '$maxMoves 手以内で詰み • 残り: $left',
+    AppLanguage.ko => '$maxMoves수 이내 외통수 • 남은 수: $left',
+  };
+
+  String get outOfMovesDefeat => switch (lang) {
+    AppLanguage.vi => 'HẾT SỐ NƯỚC QUY ĐỊNH (THẤT BẠI)!',
+    AppLanguage.en => 'OUT OF MOVES (DEFEAT)!',
+    AppLanguage.zhHans => '步数用尽（挑战失败）！',
+    AppLanguage.zhHant => '步數用盡（挑戰失敗）！',
+    AppLanguage.ja => '規定手数オーバー（失敗）！',
+    AppLanguage.ko => '제한 수 초과 (패배)!',
+  };
 }

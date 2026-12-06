@@ -16,7 +16,7 @@ class AboutGameDialog extends StatelessWidget {
   }
 
   Future<void> _openGithubRepo() async {
-    final uri = Uri.parse('https://github.com');
+    final uri = Uri.parse('https://github.com/dangduycuong/xiangqi_flutter');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }

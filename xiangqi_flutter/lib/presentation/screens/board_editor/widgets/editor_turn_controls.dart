@@ -1,0 +1,174 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:xiangqi_flutter/core/localization/app_strings.dart';
+import 'package:xiangqi_flutter/domain/entities/piece.dart';
+import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
+
+class EditorTurnControls extends StatelessWidget {
+  final AppLanguage language;
+  final AppStrings strings;
+  final Side firstTurn;
+  final int? maxMoves;
+  final ValueChanged<Side> onTurnChanged;
+  final ValueChanged<int?> onMaxMovesChanged;
+
+  const EditorTurnControls({
+    super.key,
+    required this.language,
+    required this.strings,
+    required this.firstTurn,
+    required this.maxMoves,
+    required this.onTurnChanged,
+    required this.onMaxMovesChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          _buildTurnButton(
+            label: strings.redSide,
+            side: Side.red,
+            badgeColor: const Color(0xFFB71C1C),
+          ),
+          _buildTurnButton(
+            label: strings.blackSide,
+            side: Side.black,
+            badgeColor: const Color(0xFF1E1E1E),
+          ),
+          _buildMoveLimitSelector(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTurnButton({
+    required String label,
+    required Side side,
+    required Color badgeColor,
+  }) {
+    final selected = firstTurn == side;
+    return GestureDetector(
+      onTap: () => onTurnChanged(side),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: selected
+              ? const LinearGradient(
+                  colors: [WoodenColors.woodLight, WoodenColors.woodMid],
+                )
+              : null,
+          color: selected ? null : Colors.black38,
+          border: Border.all(
+            color: selected
+                ? Colors.amberAccent
+                : WoodenColors.goldBorder.withValues(alpha: 0.4),
+            width: selected ? 2.0 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 16,
+              color: selected ? badgeColor : Colors.white54,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? WoodenColors.textDarkBrown
+                    : const Color(0xFFFFECB3),
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoveLimitSelector() {
+    final limitLabel = switch (language) {
+      AppLanguage.vi => maxMoves == null ? 'Nước: ∞' : 'Tối đa: $maxMoves',
+      AppLanguage.en => maxMoves == null ? 'Moves: ∞' : 'Max: $maxMoves',
+      AppLanguage.zhHans => maxMoves == null ? '步数: ∞' : '限 $maxMoves 步',
+      AppLanguage.zhHant => maxMoves == null ? '步數: ∞' : '限 $maxMoves 步',
+      AppLanguage.ja => maxMoves == null ? '手数: ∞' : '$maxMoves 手以内',
+      AppLanguage.ko => maxMoves == null ? '수 제한: ∞' : '$maxMoves수 이내',
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: maxMoves != null ? const Color(0xFF5D3A1A) : Colors.black38,
+        border: Border.all(
+          color: maxMoves != null
+              ? Colors.amberAccent
+              : WoodenColors.goldBorder.withValues(alpha: 0.4),
+          width: maxMoves != null ? 1.8 : 1.0,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (maxMoves != null)
+            GestureDetector(
+              onTap: () {
+                if (maxMoves! <= 1) {
+                  onMaxMovesChanged(null);
+                } else {
+                  onMaxMovesChanged(maxMoves! - 1);
+                }
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(
+                  Icons.remove_circle_outline_rounded,
+                  size: 18,
+                  color: Color(0xFFFFECB3),
+                ),
+              ),
+            ),
+          GestureDetector(
+            onTap: () => onMaxMovesChanged(maxMoves == null ? 5 : null),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                limitLabel,
+                style: const TextStyle(
+                  color: Color(0xFFFFECB3),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => onMaxMovesChanged((maxMoves ?? 0) + 1),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(
+                Icons.add_circle_outline_rounded,
+                size: 18,
+                color: Color(0xFFFFECB3),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

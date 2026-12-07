@@ -50,3 +50,5 @@ app.*.map.json
 **/android/key.properties
 **/*.jks
 **/*.keystore
+# Local environment variables (API keys)
+.env.json

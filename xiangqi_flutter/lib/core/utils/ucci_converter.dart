@@ -1,0 +1,35 @@
+import 'package:xiangqi_flutter/core/constants/board_constants.dart';
+import 'package:xiangqi_flutter/domain/entities/move.dart';
+
+class UcciConverter {
+  /// Chuyển đổi chỉ số mảng (0..89) sang tọa độ UCCI (vd: 82 -> "h2")
+  /// Cột: a -> i (trái qua phải) | Hàng: 9 -> 0 (trên xuống dưới)
+  static String indexToUcciSquare(int index) {
+    final row = index ~/ BoardConstants.cols;
+    final col = index % BoardConstants.cols;
+    final colChar = String.fromCharCode('a'.codeUnitAt(0) + col);
+    final rowChar = (9 - row).toString();
+    return '$colChar$rowChar';
+  }
+
+  /// Chuyển đổi tọa độ UCCI sang chỉ số mảng (vd: "h2" -> 82)
+  static int ucciSquareToIndex(String square) {
+    final col = square.codeUnitAt(0) - 'a'.codeUnitAt(0);
+    final row = 9 - int.parse(square[1]);
+    return row * BoardConstants.cols + col;
+  }
+
+  /// Dịch nước đi từ Engine AI (vd: "h2e2") thành object Move
+  static Move ucciToMove(String ucciMove) {
+    final from = ucciSquareToIndex(ucciMove.substring(0, 2));
+    final to = ucciSquareToIndex(ucciMove.substring(2, 4));
+    return Move(from: from, to: to);
+  }
+
+  /// Chuyển đổi đối tượng Move (from, to) sang chuỗi UCCI (ví dụ: h2e2)
+  static String moveToUcci(Move move) {
+    final fromSquare = indexToUcciSquare(move.from);
+    final toSquare = indexToUcciSquare(move.to);
+    return '$fromSquare$toSquare';
+  }
+}

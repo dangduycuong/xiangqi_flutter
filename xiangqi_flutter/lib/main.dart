@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/engine/pikafish_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
-import 'package:xiangqi_flutter/presentation/screens/home_screen.dart';
+import 'package:xiangqi_flutter/presentation/screens/home/home_screen.dart';
 
 void main() {
   runApp(const XiangqiApp());

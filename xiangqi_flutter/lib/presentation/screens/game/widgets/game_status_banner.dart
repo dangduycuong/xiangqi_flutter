@@ -8,11 +8,12 @@ import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 class GameStatusBanner extends StatelessWidget {
   final GameState state;
   final AppStrings strings;
-
+  final AppLanguage language;
   const GameStatusBanner({
     super.key,
     required this.state,
     required this.strings,
+    required this.language,
   });
 
   String _getStatusBannerText() {
@@ -48,7 +49,7 @@ class GameStatusBanner extends StatelessWidget {
       if (state.status == GameStatus.check) {
         return '${strings.checkAlert} ($sideName)';
       }
-      return state.activePuzzle!.title(state.language);
+      return state.activePuzzle!.title(language);
     }
 
     if (state.status == GameStatus.redWon) {

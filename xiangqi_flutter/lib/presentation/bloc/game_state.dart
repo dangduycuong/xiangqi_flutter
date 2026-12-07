@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:xiangqi_flutter/core/constants/board_constants.dart';
 import 'package:xiangqi_flutter/core/constants/puzzle_constants.dart';
-import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
@@ -41,12 +40,10 @@ class GameState extends Equatable {
   final bool isAiThinking;
   final AiDifficulty difficulty;
   final bool isBoardFlipped;
-  final bool isSoundEnabled;
   final bool isForcingAiMove;
   final TimeLimit timeLimit;
   final int redSecondsLeft;
   final int blackSecondsLeft;
-  final AppLanguage language;
   final XiangqiPuzzle? activePuzzle;
   final int? puzzleMovesLeft;
 
@@ -65,12 +62,10 @@ class GameState extends Equatable {
     this.isAiThinking = false,
     this.difficulty = AiDifficulty.medium,
     this.isBoardFlipped = false,
-    this.isSoundEnabled = true,
     this.isForcingAiMove = false,
     this.timeLimit = TimeLimit.unlimited,
     this.redSecondsLeft = 0,
     this.blackSecondsLeft = 0,
-    this.language = AppLanguage.vi,
     this.activePuzzle,
     this.puzzleMovesLeft,
   });
@@ -81,9 +76,7 @@ class GameState extends Equatable {
     Side playerSide = Side.red,
     bool isPlayerFirst = true,
     bool isBoardFlipped = false,
-    bool isSoundEnabled = true,
     TimeLimit timeLimit = TimeLimit.unlimited,
-    AppLanguage language = AppLanguage.vi,
   }) {
     final firstSide = isPlayerFirst
         ? playerSide
@@ -102,12 +95,10 @@ class GameState extends Equatable {
       fenHistory: [initialFen],
       difficulty: difficulty,
       isBoardFlipped: isBoardFlipped,
-      isSoundEnabled: isSoundEnabled,
       isForcingAiMove: false,
       timeLimit: timeLimit,
       redSecondsLeft: timeLimit.seconds,
       blackSecondsLeft: timeLimit.seconds,
-      language: language,
       activePuzzle: null,
     );
   }
@@ -127,12 +118,10 @@ class GameState extends Equatable {
     bool? isAiThinking,
     AiDifficulty? difficulty,
     bool? isBoardFlipped,
-    bool? isSoundEnabled,
     bool? isForcingAiMove,
     TimeLimit? timeLimit,
     int? redSecondsLeft,
     int? blackSecondsLeft,
-    AppLanguage? language,
     XiangqiPuzzle? Function()? activePuzzle,
     int? Function()? puzzleMovesLeft,
   }) {
@@ -153,12 +142,10 @@ class GameState extends Equatable {
       isAiThinking: isAiThinking ?? this.isAiThinking,
       difficulty: difficulty ?? this.difficulty,
       isBoardFlipped: isBoardFlipped ?? this.isBoardFlipped,
-      isSoundEnabled: isSoundEnabled ?? this.isSoundEnabled,
       isForcingAiMove: isForcingAiMove ?? this.isForcingAiMove,
       timeLimit: timeLimit ?? this.timeLimit,
       redSecondsLeft: redSecondsLeft ?? this.redSecondsLeft,
       blackSecondsLeft: blackSecondsLeft ?? this.blackSecondsLeft,
-      language: language ?? this.language,
       activePuzzle: activePuzzle != null ? activePuzzle() : this.activePuzzle,
       puzzleMovesLeft: puzzleMovesLeft != null
           ? puzzleMovesLeft()
@@ -182,12 +169,10 @@ class GameState extends Equatable {
     isAiThinking,
     difficulty,
     isBoardFlipped,
-    isSoundEnabled,
     isForcingAiMove,
     timeLimit,
     redSecondsLeft,
     blackSecondsLeft,
-    language,
     activePuzzle,
     puzzleMovesLeft,
   ];

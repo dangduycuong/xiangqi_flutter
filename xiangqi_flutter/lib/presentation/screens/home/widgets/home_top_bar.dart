@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
-import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
-import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
+import 'package:xiangqi_flutter/presentation/bloc/settings/settings_cubit.dart';
 import 'package:xiangqi_flutter/presentation/widgets/about_game_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
@@ -29,8 +28,7 @@ class HomeTopBar extends StatelessWidget {
                 icon: isSoundEnabled
                     ? Icons.volume_up_rounded
                     : Icons.volume_off_rounded,
-                onPressed: () =>
-                    context.read<GameBloc>().add(const SoundToggled()),
+                onPressed: () => context.read<SettingsCubit>().toggleSound(),
               ),
               const SizedBox(width: 10),
               WoodenCircleButton(
@@ -42,7 +40,7 @@ class HomeTopBar extends StatelessWidget {
           PopupMenuButton<AppLanguage>(
             color: const Color(0xFF3E2716),
             onSelected: (lang) =>
-                context.read<GameBloc>().add(LanguageChanged(lang)),
+                context.read<SettingsCubit>().changeLanguage(lang),
             itemBuilder: (_) => AppLanguage.values
                 .map(
                   (lang) => PopupMenuItem(

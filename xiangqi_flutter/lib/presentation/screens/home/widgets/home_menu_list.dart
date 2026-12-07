@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
-import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/board_editor_screen.dart';
 import 'package:xiangqi_flutter/presentation/widgets/new_game/new_game_dialog.dart';
@@ -10,12 +8,14 @@ import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class HomeMenuList extends StatelessWidget {
   final GameState state;
+  final AppLanguage language;
   final AppStrings strings;
   final VoidCallback onOpenGameScreen;
 
   const HomeMenuList({
     super.key,
     required this.state,
+    required this.language,
     required this.strings,
     required this.onOpenGameScreen,
   });
@@ -35,6 +35,7 @@ class HomeMenuList extends StatelessWidget {
               await NewGameDialog.show(
                 context,
                 state.copyWith(gameMode: GameMode.vsAi),
+                language: language,
                 onStarted: onOpenGameScreen,
               );
             },
@@ -48,6 +49,7 @@ class HomeMenuList extends StatelessWidget {
               await NewGameDialog.show(
                 context,
                 state.copyWith(gameMode: GameMode.twoPlayers),
+                language: language,
                 onStarted: onOpenGameScreen,
               );
             },
@@ -60,7 +62,7 @@ class HomeMenuList extends StatelessWidget {
             onTap: () {
               PuzzleDialog.show(
                 context,
-                state.language,
+                language,
                 onPuzzleSelected: onOpenGameScreen,
               );
             },
@@ -71,16 +73,12 @@ class HomeMenuList extends StatelessWidget {
             badgeColor: const Color(0xFF1E1E1E),
             trailingIcon: Icons.edit_note_rounded,
             onTap: () {
-              final bloc = context.read<GameBloc>();
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => BlocProvider.value(
-                    value: bloc,
-                    child: BoardEditorScreen(
-                      language: state.language,
-                      onPlayStarted: onOpenGameScreen,
-                    ),
+                  builder: (_) => BoardEditorScreen(
+                    language: language,
+                    onPlayStarted: onOpenGameScreen,
                   ),
                 ),
               );

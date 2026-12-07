@@ -12,8 +12,14 @@ import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 class GameActionBar extends StatelessWidget {
   final GameState state;
   final AppStrings strings;
+  final AppLanguage language;
 
-  const GameActionBar({super.key, required this.state, required this.strings});
+  const GameActionBar({
+    super.key,
+    required this.state,
+    required this.strings,
+    required this.language,
+  });
 
   XiangqiPuzzle? _getNextPuzzle(XiangqiPuzzle current) {
     final list = PuzzleConstants.puzzles;
@@ -94,7 +100,7 @@ class GameActionBar extends StatelessWidget {
         children: [
           _buildLabeledCircleButton(
             icon: Icons.home_rounded,
-            label: switch (state.language) {
+            label: switch (language) {
               AppLanguage.vi => 'Trang chủ',
               AppLanguage.en => 'Home',
               AppLanguage.zhHans => '主页',
@@ -135,7 +141,7 @@ class GameActionBar extends StatelessWidget {
             ),
           _buildLabeledCircleButton(
             icon: Icons.swap_vert_rounded,
-            label: switch (state.language) {
+            label: switch (language) {
               AppLanguage.vi => 'Đảo cờ',
               AppLanguage.en => 'Flip',
               AppLanguage.zhHans => '翻转',
@@ -197,7 +203,7 @@ class GameActionBar extends StatelessWidget {
               child: IgnorePointer(
                 child: _buildLabeledCircleButton(
                   icon: Icons.military_tech_rounded,
-                  label: switch (state.language) {
+                  label: switch (language) {
                     AppLanguage.vi => 'Cấp độ',
                     AppLanguage.en => 'Level',
                     AppLanguage.zhHans => '难度',
@@ -222,7 +228,7 @@ class GameActionBar extends StatelessWidget {
                   state.status == GameStatus.blackWon))
             _buildLabeledCircleButton(
               icon: Icons.replay_rounded,
-              label: switch (state.language) {
+              label: switch (language) {
                 AppLanguage.vi => 'Chơi lại',
                 AppLanguage.en => 'Retry',
                 AppLanguage.zhHans => '重玩',

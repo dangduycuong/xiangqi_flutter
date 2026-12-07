@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
+import 'package:xiangqi_flutter/presentation/bloc/settings/settings_cubit.dart';
+import 'package:xiangqi_flutter/presentation/bloc/settings/settings_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/game/game_screen.dart';
 import 'package:xiangqi_flutter/presentation/screens/home/widgets/home_logo_banner.dart';
 import 'package:xiangqi_flutter/presentation/screens/home/widgets/home_menu_list.dart';
@@ -15,20 +17,15 @@ class HomeScreen extends StatelessWidget {
   void _openGameScreen(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: context.read<GameBloc>(),
-          child: const GameScreen(),
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => const GameScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<GameBloc, GameState>(
-      builder: (context, state) {
-        final s = AppStrings(state.language);
+    return BlocBuilder<SettingsCubit, SettingsState>(
+      builder: (context, settings) {
+        final s = AppStrings(settings.language);
 
         return Scaffold(
           body: Container(
@@ -43,16 +40,21 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 children: [
                   HomeTopBar(
-                    language: state.language,
-                    isSoundEnabled: state.isSoundEnabled,
+                    language: settings.language,
+                    isSoundEnabled: settings.isSoundEnabled,
                   ),
                   const Spacer(),
-                  HomeLogoBanner(language: state.language, strings: s),
+                  HomeLogoBanner(language: settings.language, strings: s),
                   const Spacer(),
-                  HomeMenuList(
-                    state: state,
-                    strings: s,
-                    onOpenGameScreen: () => _openGameScreen(context),
+                  BlocBuilder<GameBloc, GameState>(
+                    builder: (context, gameState) {
+                      return HomeMenuList(
+                        state: gameState,
+                        language: settings.language,
+                        strings: s,
+                        onOpenGameScreen: () => _openGameScreen(context),
+                      );
+                    },
                   ),
                   const Spacer(),
                 ],

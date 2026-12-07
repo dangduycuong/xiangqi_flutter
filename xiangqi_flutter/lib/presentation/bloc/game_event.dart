@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 import 'package:xiangqi_flutter/core/constants/puzzle_constants.dart';
-import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
@@ -73,10 +72,6 @@ class BoardFlipped extends GameEvent {
   const BoardFlipped();
 }
 
-class SoundToggled extends GameEvent {
-  const SoundToggled();
-}
-
 class ForceAiMoveToggled extends GameEvent {
   const ForceAiMoveToggled();
 }
@@ -84,14 +79,6 @@ class ForceAiMoveToggled extends GameEvent {
 /// Sự kiện đếm ngược đồng hồ mỗi giây
 class TimerTicked extends GameEvent {
   const TimerTicked();
-}
-
-class LanguageChanged extends GameEvent {
-  final AppLanguage language;
-  const LanguageChanged(this.language);
-
-  @override
-  List<Object?> get props => [language];
 }
 
 class PuzzleStarted extends GameEvent {

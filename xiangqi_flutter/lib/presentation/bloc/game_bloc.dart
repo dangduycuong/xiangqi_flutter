@@ -27,12 +27,10 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<DifficultyChanged>(_onDifficultyChanged);
     on<HintRequested>(_onHintRequested);
     on<BoardFlipped>(_onBoardFlipped);
-    on<SoundToggled>(_onSoundToggled);
     on<ForceAiMoveToggled>(_onForceAiMoveToggled);
     on<TimerTicked>(_onTimerTicked);
-    on<LanguageChanged>(_onLanguageChanged);
     on<PuzzleStarted>(_onPuzzleStarted);
-    _loadSavedSettings();
+    _loadSavedDifficulty();
   }
 
   @override
@@ -41,21 +39,9 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     return super.close();
   }
 
-  Future<void> _loadSavedSettings() async {
+  Future<void> _loadSavedDifficulty() async {
     final saved = await GameSettingsStorage.load();
-    if (saved.language != null) add(LanguageChanged(saved.language!));
-    if (saved.isSoundEnabled != null &&
-        saved.isSoundEnabled != state.isSoundEnabled) {
-      SoundHelper.isEnabled = false;
-      add(const SoundToggled());
-      Future.microtask(() => SoundHelper.isEnabled = saved.isSoundEnabled!);
-    }
     if (saved.difficulty != null) add(DifficultyChanged(saved.difficulty!));
-  }
-
-  Future<void> _onLanguageChanged(LanguageChanged e, GameEmitter emit) async {
-    emit(state.copyWith(language: e.language));
-    await GameSettingsStorage.saveLanguage(e.language);
   }
 
   Future<void> _onDifficultyChanged(
@@ -68,14 +54,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   void _onBoardFlipped(BoardFlipped e, GameEmitter emit) {
     emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
-  }
-
-  Future<void> _onSoundToggled(SoundToggled e, GameEmitter emit) async {
-    final nextSound = !state.isSoundEnabled;
-    SoundHelper.isEnabled = nextSound;
-    if (nextSound) SoundHelper.playMove();
-    emit(state.copyWith(isSoundEnabled: nextSound));
-    await GameSettingsStorage.saveSoundEnabled(nextSound);
   }
 
   void _onPuzzleStarted(PuzzleStarted e, GameEmitter emit) {
@@ -93,8 +71,6 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         fenHistory: [fen],
         difficulty: state.difficulty,
         isBoardFlipped: turn == Side.black,
-        isSoundEnabled: state.isSoundEnabled,
-        language: state.language,
         status: MoveValidator.isKingInCheck(board, turn)
             ? GameStatus.check
             : GameStatus.playing,
@@ -150,9 +126,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       playerSide: side,
       isPlayerFirst: first,
       isBoardFlipped: mode == GameMode.vsAi ? (side == Side.black) : false,
-      isSoundEnabled: state.isSoundEnabled,
       timeLimit: limit,
-      language: state.language,
     );
     emit(initialState);
     _startClockIfNeeded(limit);
@@ -172,9 +146,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       playerSide: e.playerSide,
       isPlayerFirst: e.playerSide == Side.red,
       isBoardFlipped: e.playerSide == Side.black,
-      isSoundEnabled: state.isSoundEnabled,
       timeLimit: state.timeLimit,
-      language: state.language,
     );
     emit(initialState);
     _startClockIfNeeded(state.timeLimit);

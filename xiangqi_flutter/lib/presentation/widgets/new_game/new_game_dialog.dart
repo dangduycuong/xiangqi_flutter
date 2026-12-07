@@ -12,21 +12,28 @@ import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class NewGameDialog extends StatefulWidget {
   final GameState currentState;
+  final AppLanguage language;
   final VoidCallback? onStarted;
 
-  const NewGameDialog({super.key, required this.currentState, this.onStarted});
+  const NewGameDialog({
+    super.key,
+    required this.currentState,
+    required this.language,
+    this.onStarted,
+  });
 
   static Future<void> show(
     BuildContext context,
     GameState currentState, {
+    required AppLanguage language,
     VoidCallback? onStarted,
   }) {
-    final bloc = context.read<GameBloc>();
     return showDialog(
       context: context,
-      builder: (_) => BlocProvider.value(
-        value: bloc,
-        child: NewGameDialog(currentState: currentState, onStarted: onStarted),
+      builder: (_) => NewGameDialog(
+        currentState: currentState,
+        language: language,
+        onStarted: onStarted,
       ),
     );
   }
@@ -81,7 +88,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings(widget.currentState.language);
+    final s = AppStrings(widget.language);
 
     return Dialog(
       backgroundColor: Colors.transparent,

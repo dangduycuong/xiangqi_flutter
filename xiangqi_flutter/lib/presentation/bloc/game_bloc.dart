@@ -1,15 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/core/utils/sound_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_ai_coordinator.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_board_processor.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_settings_storage.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
 typedef GameEmitter = Emitter<GameState>;
@@ -41,54 +42,47 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   }
 
   Future<void> _loadSavedSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final savedCode = prefs.getString('app_language_code');
-    if (savedCode != null) {
-      final matched = AppLanguage.values.where((e) => e.code == savedCode);
-      if (matched.isNotEmpty) {
-        add(LanguageChanged(matched.first));
-      }
-    }
-
-    final savedSound = prefs.getBool('app_sound_enabled');
-    if (savedSound != null && savedSound != state.isSoundEnabled) {
+    final saved = await GameSettingsStorage.load();
+    if (saved.language != null) add(LanguageChanged(saved.language!));
+    if (saved.isSoundEnabled != null &&
+        saved.isSoundEnabled != state.isSoundEnabled) {
       SoundHelper.isEnabled = false;
       add(const SoundToggled());
-      Future.microtask(() => SoundHelper.isEnabled = savedSound);
+      Future.microtask(() => SoundHelper.isEnabled = saved.isSoundEnabled!);
     }
-
-    final savedSkill = prefs.getInt('app_difficulty_skill');
-    if (savedSkill != null) {
-      final matchedDiff = AiDifficulty.values.where(
-        (d) => d.skillLevel == savedSkill,
-      );
-      if (matchedDiff.isNotEmpty) {
-        add(DifficultyChanged(matchedDiff.first));
-      }
-    }
+    if (saved.difficulty != null) add(DifficultyChanged(saved.difficulty!));
   }
 
-  Future<void> _onLanguageChanged(
-    LanguageChanged event,
+  Future<void> _onLanguageChanged(LanguageChanged e, GameEmitter emit) async {
+    emit(state.copyWith(language: e.language));
+    await GameSettingsStorage.saveLanguage(e.language);
+  }
+
+  Future<void> _onDifficultyChanged(
+    DifficultyChanged e,
     GameEmitter emit,
   ) async {
-    emit(state.copyWith(language: event.language));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('app_language_code', event.language.code);
+    emit(state.copyWith(difficulty: e.difficulty));
+    await GameSettingsStorage.saveDifficulty(e.difficulty);
   }
 
-  void _onPuzzleStarted(PuzzleStarted event, GameEmitter emit) {
+  void _onBoardFlipped(BoardFlipped e, GameEmitter emit) {
+    emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
+  }
+
+  Future<void> _onSoundToggled(SoundToggled e, GameEmitter emit) async {
+    final nextSound = !state.isSoundEnabled;
+    SoundHelper.isEnabled = nextSound;
+    if (nextSound) SoundHelper.playMove();
+    emit(state.copyWith(isSoundEnabled: nextSound));
+    await GameSettingsStorage.saveSoundEnabled(nextSound);
+  }
+
+  void _onPuzzleStarted(PuzzleStarted e, GameEmitter emit) {
     _clockTimer?.cancel();
-    final puzzleFen = event.puzzle.fen;
-    final board = FenHelper.fenToBoard(puzzleFen);
-    final turn = FenHelper.getTurnFromFen(puzzleFen);
-
-    GameStatus status = GameStatus.playing;
-    if (MoveValidator.isKingInCheck(board, turn)) {
-      status = GameStatus.check;
-    }
-
+    final fen = e.puzzle.fen;
+    final board = FenHelper.fenToBoard(fen);
+    final turn = FenHelper.getTurnFromFen(fen);
     emit(
       GameState(
         gameMode: GameMode.vsAi,
@@ -96,14 +90,16 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         currentTurn: turn,
         playerSide: turn,
         isPlayerFirst: true,
-        fenHistory: [puzzleFen],
+        fenHistory: [fen],
         difficulty: state.difficulty,
         isBoardFlipped: turn == Side.black,
         isSoundEnabled: state.isSoundEnabled,
         language: state.language,
-        status: status,
-        activePuzzle: event.puzzle,
-        puzzleMovesLeft: event.puzzle.maxMoves,
+        status: MoveValidator.isKingInCheck(board, turn)
+            ? GameStatus.check
+            : GameStatus.playing,
+        activePuzzle: e.puzzle,
+        puzzleMovesLeft: e.puzzle.maxMoves,
       ),
     );
   }
@@ -111,160 +107,108 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   void _startClockIfNeeded(TimeLimit limit) {
     _clockTimer?.cancel();
     if (limit == TimeLimit.unlimited) return;
-
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      add(const TimerTicked());
-    });
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => add(const TimerTicked()),
+    );
   }
 
-  void _onTimerTicked(TimerTicked event, GameEmitter emit) {
+  void _onTimerTicked(TimerTicked e, GameEmitter emit) {
     if (state.timeLimit == TimeLimit.unlimited ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
       _clockTimer?.cancel();
       return;
     }
-
-    if (state.currentTurn == Side.red) {
-      final nextRed = state.redSecondsLeft - 1;
-      if (nextRed <= 0) {
-        _clockTimer?.cancel();
-        SoundHelper.playCaptureOrCheck();
-        emit(state.copyWith(redSecondsLeft: 0, status: GameStatus.blackWon));
-      } else {
-        emit(state.copyWith(redSecondsLeft: nextRed));
-      }
+    final isRed = state.currentTurn == Side.red;
+    final nextSec = (isRed ? state.redSecondsLeft : state.blackSecondsLeft) - 1;
+    if (nextSec <= 0) {
+      _clockTimer?.cancel();
+      SoundHelper.playCaptureOrCheck();
+      emit(
+        isRed
+            ? state.copyWith(redSecondsLeft: 0, status: GameStatus.blackWon)
+            : state.copyWith(blackSecondsLeft: 0, status: GameStatus.redWon),
+      );
     } else {
-      final nextBlack = state.blackSecondsLeft - 1;
-      if (nextBlack <= 0) {
-        _clockTimer?.cancel();
-        SoundHelper.playCaptureOrCheck();
-        emit(state.copyWith(blackSecondsLeft: 0, status: GameStatus.redWon));
-      } else {
-        emit(state.copyWith(blackSecondsLeft: nextBlack));
-      }
+      emit(
+        isRed
+            ? state.copyWith(redSecondsLeft: nextSec)
+            : state.copyWith(blackSecondsLeft: nextSec),
+      );
     }
   }
 
-  Future<void> _onGameStarted(GameStarted event, GameEmitter emit) async {
-    final targetMode = event.gameMode ?? state.gameMode;
-    final targetSide = event.playerSide ?? state.playerSide;
-    final targetFirst = event.isPlayerFirst ?? state.isPlayerFirst;
-    final targetTimeLimit = event.timeLimit ?? state.timeLimit;
-
+  Future<void> _onGameStarted(GameStarted e, GameEmitter emit) async {
+    final mode = e.gameMode ?? state.gameMode;
+    final side = e.playerSide ?? state.playerSide;
+    final first = e.isPlayerFirst ?? state.isPlayerFirst;
+    final limit = e.timeLimit ?? state.timeLimit;
     final initialState = GameState.initial(
-      gameMode: targetMode,
-      difficulty: event.difficulty ?? state.difficulty,
-      playerSide: targetSide,
-      isPlayerFirst: targetFirst,
-      isBoardFlipped: targetMode == GameMode.vsAi
-          ? (targetSide == Side.black)
-          : false,
+      gameMode: mode,
+      difficulty: e.difficulty ?? state.difficulty,
+      playerSide: side,
+      isPlayerFirst: first,
+      isBoardFlipped: mode == GameMode.vsAi ? (side == Side.black) : false,
       isSoundEnabled: state.isSoundEnabled,
-      timeLimit: targetTimeLimit,
+      timeLimit: limit,
       language: state.language,
     );
     emit(initialState);
-    _startClockIfNeeded(targetTimeLimit);
-
-    if (targetMode == GameMode.vsAi && !targetFirst) {
+    _startClockIfNeeded(limit);
+    if (mode == GameMode.vsAi && !first) {
       await _triggerAiTurn(initialState, emit);
     }
   }
 
   Future<void> _onPlayerSideChanged(
-    PlayerSideChanged event,
+    PlayerSideChanged e,
     GameEmitter emit,
   ) async {
-    if (state.isAiThinking || event.playerSide == state.playerSide) return;
-
-    final newSide = event.playerSide;
+    if (state.isAiThinking || e.playerSide == state.playerSide) return;
     final initialState = GameState.initial(
       gameMode: state.gameMode,
       difficulty: state.difficulty,
-      playerSide: newSide,
-      isPlayerFirst: newSide == Side.red,
-      isBoardFlipped: newSide == Side.black,
+      playerSide: e.playerSide,
+      isPlayerFirst: e.playerSide == Side.red,
+      isBoardFlipped: e.playerSide == Side.black,
       isSoundEnabled: state.isSoundEnabled,
       timeLimit: state.timeLimit,
       language: state.language,
     );
     emit(initialState);
     _startClockIfNeeded(state.timeLimit);
-
-    if (state.gameMode == GameMode.vsAi && newSide == Side.black) {
+    if (state.gameMode == GameMode.vsAi && e.playerSide == Side.black) {
       await _triggerAiTurn(initialState, emit);
     }
   }
 
-  Future<void> _onDifficultyChanged(
-    DifficultyChanged event,
-    GameEmitter emit,
-  ) async {
-    emit(state.copyWith(difficulty: event.difficulty));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('app_difficulty_skill', event.difficulty.skillLevel);
-  }
-
-  void _onBoardFlipped(BoardFlipped event, GameEmitter emit) {
-    emit(state.copyWith(isBoardFlipped: !state.isBoardFlipped));
-  }
-
-  Future<void> _onSoundToggled(SoundToggled event, GameEmitter emit) async {
-    final nextSoundState = !state.isSoundEnabled;
-    SoundHelper.isEnabled = nextSoundState;
-    if (nextSoundState) {
-      SoundHelper.playMove();
-    }
-    emit(state.copyWith(isSoundEnabled: nextSoundState));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('app_sound_enabled', nextSoundState);
-  }
-
   Future<void> _onForceAiMoveToggled(
-    ForceAiMoveToggled event,
+    ForceAiMoveToggled e,
     GameEmitter emit,
   ) async {
     if (state.gameMode == GameMode.twoPlayers || state.isAiThinking) return;
-
     if (state.isForcingAiMove) {
-      final resumedState = state.copyWith(
+      final resumed = state.copyWith(
         isForcingAiMove: false,
         selectedIndex: () => null,
         validMoves: const [],
       );
-      emit(resumedState);
-      if (resumedState.currentTurn != resumedState.playerSide) {
-        await _triggerAiTurn(resumedState, emit);
+      emit(resumed);
+      if (resumed.currentTurn != resumed.playerSide) {
+        await _triggerAiTurn(resumed, emit);
       }
       return;
     }
-
     if (state.currentTurn == state.playerSide) {
       if (state.fenHistory.length < 2) return;
-
       SoundHelper.playMove();
-      final updatedHistory = [...state.fenHistory]..removeLast();
-      final previousFen = updatedHistory.last;
-      final previousBoard = FenHelper.fenToBoard(previousFen);
-      final previousTurn = FenHelper.getTurnFromFen(previousFen);
-
-      GameStatus previousStatus = GameStatus.playing;
-      if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
-        previousStatus = GameStatus.check;
-      }
-
       emit(
-        state.copyWith(
-          board: previousBoard,
-          currentTurn: previousTurn,
-          selectedIndex: () => null,
-          validMoves: const [],
-          lastMove: () => null,
-          hintMove: () => null,
-          status: previousStatus,
-          fenHistory: updatedHistory,
+        GameBoardProcessor.restoreFromHistory(
+          state,
+          [...state.fenHistory]..removeLast(),
           isForcingAiMove: true,
+          recalculatePuzzleMoves: false,
         ),
       );
     } else {
@@ -278,7 +222,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  Future<void> _onHintRequested(HintRequested event, GameEmitter emit) async {
+  Future<void> _onHintRequested(HintRequested e, GameEmitter emit) async {
     if (state.isAiThinking ||
         state.isForcingAiMove ||
         state.status == GameStatus.redWon ||
@@ -289,75 +233,54 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         state.currentTurn != state.playerSide) {
       return;
     }
-
-    // Chặn tuyệt đối nếu bàn cờ hiện tại sai luật (tránh crash C++ Pikafish)
     if (FenHelper.validateBoard(state.board, state.currentTurn) != null) {
       return;
     }
-
     emit(state.copyWith(isAiThinking: true));
-    final suggestedMove = await _engine.getBestMove(
-      state.fenHistory.last,
-      AiDifficulty.master,
-      fenHistory: state.fenHistory,
+    emit(
+      await GameAiCoordinator.fetchHint(engine: _engine, currentState: state),
     );
-
-    if (suggestedMove != null) {
-      final validTargets = MoveValidator.getValidMoves(
-        state.board,
-        suggestedMove.from,
-      );
-      emit(
-        state.copyWith(
-          isAiThinking: false,
-          hintMove: () => suggestedMove,
-          selectedIndex: () => suggestedMove.from,
-          validMoves: validTargets,
-        ),
-      );
-    } else {
-      emit(state.copyWith(isAiThinking: false));
-    }
   }
 
-  Future<void> _onSquareTapped(SquareTapped event, GameEmitter emit) async {
+  Future<void> _onSquareTapped(SquareTapped e, GameEmitter emit) async {
     if (state.isAiThinking ||
         state.status == GameStatus.redWon ||
         state.status == GameStatus.blackWon) {
       return;
     }
-
     final canInteract =
         state.gameMode == GameMode.twoPlayers ||
         state.currentTurn == state.playerSide ||
         state.isForcingAiMove;
     if (!canInteract) return;
 
-    final tappedIndex = event.index;
-    final tappedPiece = state.board[tappedIndex];
-
+    final tappedPiece = state.board[e.index];
     if (tappedPiece != null && tappedPiece.side == state.currentTurn) {
       SoundHelper.playMove();
-      final moves = MoveValidator.getValidMoves(state.board, tappedIndex);
-      emit(state.copyWith(selectedIndex: () => tappedIndex, validMoves: moves));
+      emit(
+        state.copyWith(
+          selectedIndex: () => e.index,
+          validMoves: MoveValidator.getValidMoves(state.board, e.index),
+        ),
+      );
       return;
     }
 
-    if (state.selectedIndex != null && state.validMoves.contains(tappedIndex)) {
-      final move = Move(from: state.selectedIndex!, to: tappedIndex);
+    if (state.selectedIndex != null && state.validMoves.contains(e.index)) {
       final wasForcingAi = state.isForcingAiMove;
-
-      final nextState = _applyMove(state, move);
-      final isWonByPlayer =
+      final nextState = GameBoardProcessor.applyMove(
+        state,
+        Move(from: state.selectedIndex!, to: e.index),
+      );
+      final isWon =
           nextState.status == GameStatus.redWon ||
           nextState.status == GameStatus.blackWon;
-
-      int? nextMovesLeft = state.puzzleMovesLeft;
+      int? movesLeft = state.puzzleMovesLeft;
       GameStatus finalStatus = nextState.status;
 
-      if (!wasForcingAi && nextMovesLeft != null) {
-        nextMovesLeft = nextMovesLeft - 1;
-        if (!isWonByPlayer && nextMovesLeft <= 0) {
+      if (!wasForcingAi && movesLeft != null) {
+        movesLeft--;
+        if (!isWon && movesLeft <= 0) {
           finalStatus = state.playerSide == Side.red
               ? GameStatus.blackWon
               : GameStatus.redWon;
@@ -365,154 +288,54 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         }
       }
 
-      final updatedState = nextState.copyWith(
+      final updated = nextState.copyWith(
         isForcingAiMove: false,
         status: finalStatus,
-        puzzleMovesLeft: () => nextMovesLeft,
+        puzzleMovesLeft: () => movesLeft,
       );
-      emit(updatedState);
+      emit(updated);
 
-      if (updatedState.status == GameStatus.redWon ||
-          updatedState.status == GameStatus.blackWon) {
+      if (updated.status == GameStatus.redWon ||
+          updated.status == GameStatus.blackWon) {
         _clockTimer?.cancel();
         return;
       }
-
       if (state.gameMode == GameMode.vsAi &&
           !wasForcingAi &&
-          updatedState.currentTurn != updatedState.playerSide) {
-        await _triggerAiTurn(updatedState, emit);
+          updated.currentTurn != updated.playerSide) {
+        await _triggerAiTurn(updated, emit);
       }
       return;
     }
-
     emit(state.copyWith(selectedIndex: () => null, validMoves: const []));
   }
 
   Future<void> _triggerAiTurn(GameState currentState, GameEmitter emit) async {
-    // Chặn tuyệt đối nếu bàn cờ hiện tại sai luật (tránh crash C++ Pikafish)
-    if (FenHelper.validateBoard(currentState.board, currentState.currentTurn) !=
-        null) {
-      _clockTimer?.cancel();
-      emit(currentState.copyWith(isAiThinking: false));
-      return;
-    }
-
     emit(currentState.copyWith(isAiThinking: true));
-    final currentFen = currentState.fenHistory.last;
-    final aiMove = await _engine.getBestMove(
-      currentFen,
-      currentState.difficulty,
-      fenHistory: currentState.fenHistory,
-    );
-    if (aiMove != null) {
-      final afterAiState = _applyMove(currentState, aiMove);
-      if (afterAiState.status == GameStatus.redWon ||
-          afterAiState.status == GameStatus.blackWon) {
-        _clockTimer?.cancel();
-      }
-      emit(afterAiState.copyWith(isAiThinking: false));
-    } else {
-      _clockTimer?.cancel();
-      emit(
-        currentState.copyWith(
-          isAiThinking: false,
-          status: currentState.playerSide == Side.red
-              ? GameStatus.redWon
-              : GameStatus.blackWon,
-        ),
-      );
-    }
-  }
-
-  GameState _applyMove(GameState currentState, Move move) {
-    final isCapture = currentState.board[move.to] != null;
-    final movingPiece = currentState.board[move.from]!;
-    final nextBoard = [...currentState.board];
-    nextBoard[move.to] = movingPiece;
-    nextBoard[move.from] = null;
-    final nextTurn = currentState.currentTurn == Side.red
-        ? Side.black
-        : Side.red;
-    final nextFen = FenHelper.boardToFen(nextBoard, nextTurn);
-    GameStatus nextStatus = GameStatus.playing;
-    if (MoveValidator.isCheckmate(nextBoard, nextTurn)) {
-      nextStatus = currentState.currentTurn == Side.red
-          ? GameStatus.redWon
-          : GameStatus.blackWon;
-      SoundHelper.playCaptureOrCheck();
-    } else if (MoveValidator.isKingInCheck(nextBoard, nextTurn)) {
-      nextStatus = GameStatus.check;
-      SoundHelper.playCaptureOrCheck();
-    } else if (isCapture) {
-      SoundHelper.playCaptureOrCheck();
-    } else {
-      SoundHelper.playMove();
-    }
-    return currentState.copyWith(
-      board: nextBoard,
-      currentTurn: nextTurn,
-      selectedIndex: () => null,
-      validMoves: const [],
-      lastMove: () => move,
-      hintMove: () => null,
-      status: nextStatus,
-      fenHistory: [...currentState.fenHistory, nextFen],
-    );
-  }
-
-  void _onUndoRequested(UndoRequested event, GameEmitter emit) {
-    if (state.isAiThinking) return;
-    if (state.gameMode == GameMode.twoPlayers) {
-      if (state.fenHistory.length < 2) return;
-      SoundHelper.playMove();
-      final updatedHistory = [...state.fenHistory]..removeLast();
-      _restoreFromHistory(updatedHistory, emit);
-      return;
-    }
-    final minHistoryLength = state.isPlayerFirst ? 2 : 3;
-    if (state.fenHistory.length < minHistoryLength) return;
-    SoundHelper.playMove();
-    final updatedHistory = [...state.fenHistory];
-    if (state.currentTurn == state.playerSide && updatedHistory.length >= 3) {
-      updatedHistory.removeLast();
-      updatedHistory.removeLast();
-    } else {
-      updatedHistory.removeLast();
-    }
-    _restoreFromHistory(updatedHistory, emit);
-  }
-
-  void _restoreFromHistory(StringList updatedHistory, GameEmitter emit) {
-    final previousFen = updatedHistory.last;
-    final previousBoard = FenHelper.fenToBoard(previousFen);
-    final previousTurn = FenHelper.getTurnFromFen(previousFen);
-    GameStatus previousStatus = GameStatus.playing;
-    if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
-      previousStatus = GameStatus.check;
-    }
-
-    int? restoredMovesLeft;
-    if (state.activePuzzle?.maxMoves != null) {
-      final playerMovesMade = (updatedHistory.length - 1) ~/ 2;
-      restoredMovesLeft = (state.activePuzzle!.maxMoves! - playerMovesMade)
-          .clamp(0, state.activePuzzle!.maxMoves!);
-    }
-
     emit(
-      state.copyWith(
-        board: previousBoard,
-        currentTurn: previousTurn,
-        selectedIndex: () => null,
-        validMoves: const [],
-        lastMove: () => null,
-        hintMove: () => null,
-        status: previousStatus,
-        fenHistory: updatedHistory,
-        isForcingAiMove: false,
-        puzzleMovesLeft: () => restoredMovesLeft,
+      await GameAiCoordinator.executeAiTurn(
+        engine: _engine,
+        currentState: currentState,
+        onGameEnded: () => _clockTimer?.cancel(),
       ),
     );
+  }
+
+  void _onUndoRequested(UndoRequested e, GameEmitter emit) {
+    if (state.isAiThinking) return;
+    final minLen = state.gameMode == GameMode.twoPlayers
+        ? 2
+        : (state.isPlayerFirst ? 2 : 3);
+    if (state.fenHistory.length < minLen) return;
+
+    SoundHelper.playMove();
+    final history = [...state.fenHistory]..removeLast();
+    if (state.gameMode == GameMode.vsAi &&
+        state.currentTurn == state.playerSide &&
+        history.length >= 2) {
+      history.removeLast();
+    }
+    emit(GameBoardProcessor.restoreFromHistory(state, history));
     _startClockIfNeeded(state.timeLimit);
   }
 }

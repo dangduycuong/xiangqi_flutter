@@ -5,7 +5,7 @@ import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/board_editor_screen.dart';
-import 'package:xiangqi_flutter/presentation/screens/game_screen.dart';
+import 'package:xiangqi_flutter/presentation/screens/game/game_screen.dart';
 import 'package:xiangqi_flutter/presentation/widgets/about_game_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/new_game_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/puzzle_dialog.dart';

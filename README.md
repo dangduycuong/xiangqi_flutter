@@ -21,7 +21,7 @@ A traditional Chinese Chess (Xiangqi) mobile game built with **Flutter**, featur
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/dangduycuong/xiangqi_flutter
+   git clone https://github.com/dangduycuong/xiangqi_flutter.git
    cd xiangqi_flutter
    ```
 2. Install dependencies:

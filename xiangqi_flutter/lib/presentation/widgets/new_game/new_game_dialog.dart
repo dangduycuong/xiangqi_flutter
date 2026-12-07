@@ -1,0 +1,225 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:xiangqi_flutter/core/localization/app_strings.dart';
+import 'package:xiangqi_flutter/domain/entities/piece.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
+import 'package:xiangqi_flutter/presentation/widgets/new_game/start_game_button.dart';
+import 'package:xiangqi_flutter/presentation/widgets/new_game/time_limit_selector.dart';
+import 'package:xiangqi_flutter/presentation/widgets/new_game/wooden_option_tile.dart';
+import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
+
+class NewGameDialog extends StatefulWidget {
+  final GameState currentState;
+  final VoidCallback? onStarted;
+
+  const NewGameDialog({super.key, required this.currentState, this.onStarted});
+
+  static Future<void> show(
+    BuildContext context,
+    GameState currentState, {
+    VoidCallback? onStarted,
+  }) {
+    final bloc = context.read<GameBloc>();
+    return showDialog(
+      context: context,
+      builder: (_) => BlocProvider.value(
+        value: bloc,
+        child: NewGameDialog(currentState: currentState, onStarted: onStarted),
+      ),
+    );
+  }
+
+  @override
+  State<NewGameDialog> createState() => _NewGameDialogState();
+}
+
+class _NewGameDialogState extends State<NewGameDialog> {
+  late GameMode _selectedMode;
+  late Side _selectedSide;
+  late bool _isPlayerFirst;
+  late TimeLimit _selectedTimeLimit;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMode = widget.currentState.gameMode;
+    _selectedSide = widget.currentState.playerSide;
+    _isPlayerFirst = widget.currentState.isPlayerFirst;
+    _selectedTimeLimit = widget.currentState.timeLimit;
+  }
+
+  Widget _buildSectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: WoodenColors.textDarkBrown,
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  void _handleStartGame() {
+    Navigator.pop(context);
+    context.read<GameBloc>().add(
+      GameStarted(
+        gameMode: _selectedMode,
+        playerSide: _selectedSide,
+        isPlayerFirst: _selectedMode == GameMode.twoPlayers
+            ? true
+            : _isPlayerFirst,
+        timeLimit: _selectedTimeLimit,
+      ),
+    );
+    widget.onStarted?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings(widget.currentState.language);
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+              decoration: BoxDecoration(
+                color: WoodenColors.panelCream,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: WoodenColors.woodMid, width: 5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black87,
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Text(
+                        s.newGameSetup,
+                        style: const TextStyle(
+                          color: WoodenColors.textDarkBrown,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'serif',
+                        ),
+                      ),
+                    ),
+                    const Divider(color: WoodenColors.woodMid, height: 22),
+
+                    _buildSectionTitle(s.gameModeLabel),
+                    SymmetricOptionRow(
+                      left: WoodenOptionTile(
+                        label: s.vsAiMode,
+                        selected: _selectedMode == GameMode.vsAi,
+                        onTap: () =>
+                            setState(() => _selectedMode = GameMode.vsAi),
+                      ),
+                      right: WoodenOptionTile(
+                        label: s.twoPlayersMode,
+                        selected: _selectedMode == GameMode.twoPlayers,
+                        onTap: () =>
+                            setState(() => _selectedMode = GameMode.twoPlayers),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (_selectedMode == GameMode.vsAi) ...[
+                      _buildSectionTitle(s.chooseColorLabel),
+                      SymmetricOptionRow(
+                        left: WoodenOptionTile(
+                          label: s.redSide,
+                          selected: _selectedSide == Side.red,
+                          activeBadgeColor: const Color(0xFFB71C1C),
+                          onTap: () => setState(() => _selectedSide = Side.red),
+                        ),
+                        right: WoodenOptionTile(
+                          label: s.blackSide,
+                          selected: _selectedSide == Side.black,
+                          activeBadgeColor: const Color(0xFF1E1E1E),
+                          onTap: () =>
+                              setState(() => _selectedSide = Side.black),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildSectionTitle(s.firstTurnLabel),
+                      SymmetricOptionRow(
+                        left: WoodenOptionTile(
+                          label: s.playerFirst,
+                          selected: _isPlayerFirst,
+                          onTap: () => setState(() => _isPlayerFirst = true),
+                        ),
+                        right: WoodenOptionTile(
+                          label: s.aiFirst,
+                          selected: !_isPlayerFirst,
+                          onTap: () => setState(() => _isPlayerFirst = false),
+                        ),
+                      ),
+                    ] else ...[
+                      _buildSectionTitle(s.firstTurnLabel),
+                      SymmetricOptionRow(
+                        left: WoodenOptionTile(
+                          label: s.redSide,
+                          selected: _selectedSide == Side.red,
+                          activeBadgeColor: const Color(0xFFB71C1C),
+                          onTap: () => setState(() {
+                            _selectedSide = Side.red;
+                            _isPlayerFirst = true;
+                          }),
+                        ),
+                        right: WoodenOptionTile(
+                          label: s.blackSide,
+                          selected: _selectedSide == Side.black,
+                          activeBadgeColor: const Color(0xFF1E1E1E),
+                          onTap: () => setState(() {
+                            _selectedSide = Side.black;
+                            _isPlayerFirst = true;
+                          }),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    _buildSectionTitle(s.timeLimitLabel),
+                    TimeLimitSelector(
+                      selectedTimeLimit: _selectedTimeLimit,
+                      strings: s,
+                      onChanged: (limit) =>
+                          setState(() => _selectedTimeLimit = limit),
+                    ),
+                    const SizedBox(height: 22),
+                    StartGameButton(label: s.start, onTap: _handleStartGame),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: -12,
+              right: -10,
+              child: WoodenCircleButton(
+                icon: Icons.close_rounded,
+                size: 40,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

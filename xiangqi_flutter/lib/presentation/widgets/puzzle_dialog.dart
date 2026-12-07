@@ -5,7 +5,7 @@ import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/core/utils/custom_puzzle_storage.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
-import 'package:xiangqi_flutter/presentation/screens/board_editor_screen.dart';
+import 'package:xiangqi_flutter/presentation/screens/board_editor/board_editor_screen.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class PuzzleDialog extends StatefulWidget {

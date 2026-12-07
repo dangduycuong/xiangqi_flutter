@@ -40,16 +40,15 @@ class PieceWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRed = piece.side == Side.red;
     final mainColor = isRed ? const Color(0xFFC62828) : const Color(0xFF1A2327);
-
-    // Màu nâu gỗ trầm đồng bộ với phong cách cổ phong
     const indicatorBrown = Color(0xFF4A1F05);
+    final scaleFactor = isSelected ? 1.15 : 1.0;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
       transform: Matrix4.identity()
-        ..translate(0.0, isSelected ? -6.0 : 0.0)
-        ..scale(isSelected ? 1.15 : 1.0),
+        ..translateByDouble(0.0, isSelected ? -6.0 : 0.0, 0.0, 1.0)
+        ..scaleByDouble(scaleFactor, scaleFactor, 1.0, 1.0),
       transformAlignment: Alignment.center,
       child: Transform.rotate(
         angle: isUpsideDown ? math.pi : 0,

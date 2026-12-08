@@ -27,7 +27,7 @@ class EditorTopBar extends StatelessWidget {
       child: Row(
         children: [
           WoodenCircleButton(
-            icon: Icons.reply_rounded,
+            icon: Icons.arrow_back_ios_new_rounded,
             size: 42,
             onPressed: onBack,
           ),

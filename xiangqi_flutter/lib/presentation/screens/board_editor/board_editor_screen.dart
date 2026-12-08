@@ -10,6 +10,7 @@ import 'package:xiangqi_flutter/core/utils/sound_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
+import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/board_editor_validator.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/widgets/editor_chess_board.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/widgets/editor_piece_palette.dart';
@@ -17,16 +18,17 @@ import 'package:xiangqi_flutter/presentation/screens/board_editor/widgets/editor
 import 'package:xiangqi_flutter/presentation/screens/board_editor/widgets/editor_turn_controls.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/widgets/save_puzzle_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
-import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
 class BoardEditorScreen extends StatefulWidget {
   final AppLanguage language;
   final VoidCallback? onPlayStarted;
+  final bool autoOpenScanner;
 
   const BoardEditorScreen({
     super.key,
     required this.language,
     this.onPlayStarted,
+    this.autoOpenScanner = false,
   });
 
   @override
@@ -37,7 +39,7 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
   late BoardGrid _board;
   Piece? _selectedBrush;
   Side _firstTurn = Side.red;
-  int? _maxMoves; // null = không giới hạn số nước
+  int? _maxMoves;
   final BoardScannerService _scannerService = BoardScannerService();
   bool _isScanning = false;
 
@@ -45,6 +47,11 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
   void initState() {
     super.initState();
     _clearToOnlyGenerals();
+    if (widget.autoOpenScanner) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleScanBoard();
+      });
+    }
   }
 
   @override
@@ -67,8 +74,63 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
     });
   }
 
+  Map<String, String> get _scannerTexts {
+    switch (widget.language) {
+      case AppLanguage.vi:
+        return {
+          'camera': 'Chụp ảnh bàn cờ',
+          'gallery': 'Chọn từ thư viện ảnh',
+          'success': 'Đã nhận diện thế cờ từ ảnh!',
+          'empty': 'Không nhận diện được quân cờ nào trong ảnh.',
+          'error': 'Máy chủ AI đang bận hoặc mất kết nối, vui lòng thử lại.',
+        };
+      case AppLanguage.zhHans:
+        return {
+          'camera': '拍摄棋盘照片',
+          'gallery': '从相册选择',
+          'success': '已成功识别棋局！',
+          'empty': '未在图片中识别到棋子。',
+          'error': 'AI 服务繁忙或网络异常，请重试。',
+        };
+      case AppLanguage.zhHant:
+        return {
+          'camera': '拍攝棋盤照片',
+          'gallery': '從相簿選擇',
+          'success': '已成功識別棋局！',
+          'empty': '未在圖片中識別到棋子。',
+          'error': 'AI 服務繁忙或網路異常，請重試。',
+        };
+      case AppLanguage.ja:
+        return {
+          'camera': '盤面を撮影',
+          'gallery': 'ライブラリから選択',
+          'success': '盤面を認識しました！',
+          'empty': '画像から駒を認識できませんでした。',
+          'error': 'AIサーバーが混雑しているかオフラインです。再試行してください。',
+        };
+      case AppLanguage.ko:
+        return {
+          'camera': '체스판 사진 촬영',
+          'gallery': '앨범에서 선택',
+          'success': '기보를 인식했습니다!',
+          'empty': '이미지에서 기물을 인식하지 못했습니다.',
+          'error': 'AI 서버가 혼잡하거나 오프라인 상태입니다. 다시 시도해 주세요.',
+        };
+      case AppLanguage.en:
+        return {
+          'camera': 'Take Photo of Board',
+          'gallery': 'Choose from Photo Library',
+          'success': 'Board position recognized!',
+          'empty': 'No chess pieces detected in the image.',
+          'error': 'AI service is busy or offline. Please try again.',
+        };
+    }
+  }
+
   Future<void> _handleScanBoard() async {
     if (_isScanning) return;
+    final t = _scannerTexts;
+
     final ImageSource? source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: WoodenColors.panelCream,
@@ -83,9 +145,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                 Icons.camera_alt_rounded,
                 color: WoodenColors.textDarkBrown,
               ),
-              title: const Text(
-                'Chụp ảnh bàn cờ',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              title: Text(
+                t['camera']!,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
@@ -94,9 +156,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
                 Icons.photo_library_rounded,
                 color: WoodenColors.textDarkBrown,
               ),
-              title: const Text(
-                'Chọn từ thư viện ảnh',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              title: Text(
+                t['gallery']!,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -120,33 +182,18 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
           _board = newBoard;
           _isScanning = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã nhận diện thế cờ từ ảnh!')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t['success']!)));
       } else {
         setState(() => _isScanning = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Không nhận diện được quân cờ nào trong ảnh.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t['empty']!)));
       }
-    } catch (e, stack) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _isScanning = false);
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Chi tiết lỗi'),
-          content: SingleChildScrollView(child: SelectableText('$e\n\n$stack')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Đóng'),
-            ),
-          ],
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t['error']!)));
     } finally {
       if (mounted && _isScanning) {
         setState(() => _isScanning = false);

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:xiangqi_flutter/core/localization/app_language.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/board_editor_screen.dart';
@@ -20,12 +21,47 @@ class HomeMenuList extends StatelessWidget {
     required this.onOpenGameScreen,
   });
 
+  String get _aiScannerTitle {
+    switch (language) {
+      case AppLanguage.vi:
+        return 'Quét Thế Cờ AI';
+      case AppLanguage.zhHans:
+        return 'AI 拍照识谱';
+      case AppLanguage.zhHant:
+        return 'AI 拍照識譜';
+      case AppLanguage.ja:
+        return 'AI 盤面スキャン';
+      case AppLanguage.ko:
+        return 'AI 기보 스캐너';
+      case AppLanguage.en:
+        return 'AI Board Scanner';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
       child: Column(
         children: [
+          WoodenMenuBanner(
+            title: _aiScannerTitle,
+            badgeText: '相',
+            badgeColor: const Color(0xFFB71C1C),
+            trailingIcon: Icons.document_scanner_rounded,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BoardEditorScreen(
+                    language: language,
+                    onPlayStarted: onOpenGameScreen,
+                    autoOpenScanner: true,
+                  ),
+                ),
+              );
+            },
+          ),
           WoodenMenuBanner(
             title: strings.vsAiMode,
             badgeText: '將',

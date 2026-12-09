@@ -13,6 +13,7 @@ abstract class GameEvent extends Equatable {
 
 class GameStarted extends GameEvent {
   final GameMode? gameMode;
+  final bool? isMysteryMode;
   final AiDifficulty? difficulty;
   final Side? playerSide;
   final bool? isPlayerFirst;
@@ -20,6 +21,7 @@ class GameStarted extends GameEvent {
 
   const GameStarted({
     this.gameMode,
+    this.isMysteryMode,
     this.difficulty,
     this.playerSide,
     this.isPlayerFirst,
@@ -29,6 +31,7 @@ class GameStarted extends GameEvent {
   @override
   List<Object?> get props => [
     gameMode,
+    isMysteryMode,
     difficulty,
     playerSide,
     isPlayerFirst,
@@ -50,6 +53,17 @@ class SquareTapped extends GameEvent {
 
   @override
   List<Object?> get props => [index];
+}
+
+/// Sự kiện cho phép người chơi đổi loại quân của một quân cờ đã lật trong chế độ Cờ Úp
+class RevealedPieceChanged extends GameEvent {
+  final int index;
+  final PieceType newType;
+
+  const RevealedPieceChanged({required this.index, required this.newType});
+
+  @override
+  List<Object?> get props => [index, newType];
 }
 
 class UndoRequested extends GameEvent {

@@ -7,6 +7,7 @@ import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
+import 'package:xiangqi_flutter/presentation/screens/game/widgets/customize_revealed_piece_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class GameActionBar extends StatelessWidget {
@@ -72,6 +73,16 @@ class GameActionBar extends StatelessWidget {
         ? _getNextPuzzle(state.activePuzzle!)
         : null;
 
+    final selectedPiece = state.selectedIndex != null
+        ? state.board[state.selectedIndex!]
+        : null;
+    final canCustomizeRevealed =
+        state.isMysteryMode &&
+        !state.isAiThinking &&
+        selectedPiece != null &&
+        !selectedPiece.isFaceDown &&
+        selectedPiece.type != PieceType.general;
+
     final canUndo =
         !state.isAiThinking &&
         !state.isForcingAiMove &&
@@ -81,7 +92,7 @@ class GameActionBar extends StatelessWidget {
     final canHint =
         !state.isAiThinking &&
         !state.isForcingAiMove &&
-        state.currentTurn == state.playerSide &&
+        (isTwoPlayers || state.currentTurn == state.playerSide) &&
         state.status != GameStatus.redWon &&
         state.status != GameStatus.blackWon;
     final canForce =
@@ -117,6 +128,35 @@ class GameActionBar extends StatelessWidget {
                 ? () => context.read<GameBloc>().add(const UndoRequested())
                 : null,
           ),
+          if (state.isMysteryMode)
+            _buildLabeledCircleButton(
+              icon: Icons.published_with_changes_rounded,
+              label: switch (language) {
+                AppLanguage.vi => 'Đổi quân',
+                AppLanguage.en => 'Swap Piece',
+                AppLanguage.zhHans => '换子',
+                AppLanguage.zhHant => '換子',
+                AppLanguage.ja => '駒変更',
+                AppLanguage.ko => '기물변경',
+              },
+              isHighlighted: false,
+              onPressed: canCustomizeRevealed
+                  ? () async {
+                      final idx = state.selectedIndex!;
+                      final chosenType =
+                          await CustomizeRevealedPieceDialog.show(
+                            context,
+                            currentPiece: selectedPiece,
+                            language: language,
+                          );
+                      if (chosenType != null && context.mounted) {
+                        context.read<GameBloc>().add(
+                          RevealedPieceChanged(index: idx, newType: chosenType),
+                        );
+                      }
+                    }
+                  : null,
+            ),
           if (!isTwoPlayers && !isSystemPuzzle)
             _buildLabeledCircleButton(
               icon: state.isForcingAiMove
@@ -131,14 +171,13 @@ class GameActionBar extends StatelessWidget {
                         context.read<GameBloc>().add(const ForceAiMoveToggled())
                   : null,
             ),
-          if (!isTwoPlayers)
-            _buildLabeledCircleButton(
-              icon: Icons.lightbulb_rounded,
-              label: strings.hint,
-              onPressed: canHint
-                  ? () => context.read<GameBloc>().add(const HintRequested())
-                  : null,
-            ),
+          _buildLabeledCircleButton(
+            icon: Icons.lightbulb_rounded,
+            label: strings.hint,
+            onPressed: canHint
+                ? () => context.read<GameBloc>().add(const HintRequested())
+                : null,
+          ),
           _buildLabeledCircleButton(
             icon: Icons.swap_vert_rounded,
             label: switch (language) {

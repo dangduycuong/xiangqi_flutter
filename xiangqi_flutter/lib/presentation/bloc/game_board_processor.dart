@@ -6,12 +6,16 @@ import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 
 class GameBoardProcessor {
-  /// Thực hiện một nước đi lên bàn cờ, kiểm tra chiếu/chiếu bí và phát âm thanh tương ứng.
+  /// Thực hiện một nước đi lên bàn cờ, tự động lật quân nếu đang úp, kiểm tra chiếu/chiếu bí.
   static GameState applyMove(GameState currentState, Move move) {
     final isCapture = currentState.board[move.to] != null;
-    final movingPiece = currentState.board[move.from]!;
+    final rawPiece = currentState.board[move.from]!;
+    final revealedPiece = rawPiece.isFaceDown
+        ? rawPiece.copyWith(isFaceDown: false)
+        : rawPiece;
+
     final nextBoard = [...currentState.board];
-    nextBoard[move.to] = movingPiece;
+    nextBoard[move.to] = revealedPiece;
     nextBoard[move.from] = null;
 
     final nextTurn = currentState.currentTurn == Side.red
@@ -36,6 +40,7 @@ class GameBoardProcessor {
 
     return currentState.copyWith(
       board: nextBoard,
+      boardHistory: [...currentState.boardHistory, nextBoard],
       currentTurn: nextTurn,
       selectedIndex: () => null,
       validMoves: const [],
@@ -46,15 +51,19 @@ class GameBoardProcessor {
     );
   }
 
-  /// Khôi phục trạng thái bàn cờ từ danh sách lịch sử FEN sau khi đi lại (Undo) hoặc ép AI.
+  /// Khôi phục trạng thái bàn cờ từ lịch sử sau khi đi lại (Undo) hoặc ép AI.
   static GameState restoreFromHistory(
     GameState currentState,
     StringList updatedHistory, {
+    List<BoardGrid>? updatedBoardHistory,
     bool isForcingAiMove = false,
     bool recalculatePuzzleMoves = true,
   }) {
     final previousFen = updatedHistory.last;
-    final previousBoard = FenHelper.fenToBoard(previousFen);
+    final previousBoard =
+        (updatedBoardHistory != null && updatedBoardHistory.isNotEmpty)
+        ? [...updatedBoardHistory.last]
+        : FenHelper.fenToBoard(previousFen);
     final previousTurn = FenHelper.getTurnFromFen(previousFen);
 
     GameStatus previousStatus = GameStatus.playing;
@@ -74,6 +83,7 @@ class GameBoardProcessor {
 
     return currentState.copyWith(
       board: previousBoard,
+      boardHistory: updatedBoardHistory ?? currentState.boardHistory,
       currentTurn: previousTurn,
       selectedIndex: () => null,
       validMoves: const [],

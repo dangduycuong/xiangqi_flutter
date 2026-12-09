@@ -18,6 +18,7 @@ class PieceWidget extends StatelessWidget {
   });
 
   String get _chineseLabel {
+    if (piece.isFaceDown) return '❖';
     return switch ((piece.side, piece.type)) {
       (Side.red, PieceType.general) => '帥',
       (Side.black, PieceType.general) => '將',
@@ -43,6 +44,14 @@ class PieceWidget extends StatelessWidget {
     const indicatorBrown = Color(0xFF4A1F05);
     final scaleFactor = isSelected ? 1.15 : 1.0;
 
+    final gradientColors = piece.isFaceDown
+        ? (isRed
+              ? const [Color(0xFF8E2424), Color(0xFF5D1313), Color(0xFF3A0909)]
+              : const [Color(0xFF37474F), Color(0xFF212B30), Color(0xFF11171A)])
+        : const [Color(0xFFFFFBF0), Color(0xFFF3DFBA), Color(0xFFD7B57E)];
+
+    final textColor = piece.isFaceDown ? const Color(0xFFE6C280) : mainColor;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
@@ -57,14 +66,18 @@ class PieceWidget extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const RadialGradient(
-              center: Alignment(-0.3, -0.35),
+            gradient: RadialGradient(
+              center: const Alignment(-0.3, -0.35),
               radius: 0.85,
-              colors: [Color(0xFFFFFBF0), Color(0xFFF3DFBA), Color(0xFFD7B57E)],
-              stops: [0.0, 0.65, 1.0],
+              colors: gradientColors,
+              stops: const [0.0, 0.65, 1.0],
             ),
             border: Border.all(
-              color: isSelected ? indicatorBrown : const Color(0xFF8D6E63),
+              color: isSelected
+                  ? indicatorBrown
+                  : (piece.isFaceDown
+                        ? const Color(0xFFD4A359)
+                        : const Color(0xFF8D6E63)),
               width: isSelected ? 2.8 : 1.8,
             ),
             boxShadow: [
@@ -88,7 +101,7 @@ class PieceWidget extends StatelessWidget {
               border: Border.all(
                 color: isSelected
                     ? indicatorBrown
-                    : mainColor.withValues(alpha: 0.65),
+                    : textColor.withValues(alpha: 0.65),
                 width: isSelected ? 1.8 : 1.4,
               ),
             ),
@@ -96,18 +109,20 @@ class PieceWidget extends StatelessWidget {
               child: Text(
                 _chineseLabel,
                 style: TextStyle(
-                  color: mainColor,
-                  fontSize: size * 0.52,
+                  color: textColor,
+                  fontSize: size * (piece.isFaceDown ? 0.46 : 0.52),
                   fontWeight: FontWeight.w900,
                   fontFamily: 'serif',
                   height: 1.08,
-                  shadows: const [
-                    Shadow(
-                      color: Colors.white70,
-                      offset: Offset(0, 1),
-                      blurRadius: 0.5,
-                    ),
-                  ],
+                  shadows: piece.isFaceDown
+                      ? null
+                      : const [
+                          Shadow(
+                            color: Colors.white70,
+                            offset: Offset(0, 1),
+                            blurRadius: 0.5,
+                          ),
+                        ],
                 ),
               ),
             ),

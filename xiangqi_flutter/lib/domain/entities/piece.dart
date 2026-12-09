@@ -15,8 +15,33 @@ enum PieceType {
 class Piece extends Equatable {
   final Side side;
   final PieceType type;
+  final bool isFaceDown;
+  final PieceType? disguiseType;
 
-  const Piece({required this.side, required this.type});
+  const Piece({
+    required this.side,
+    required this.type,
+    this.isFaceDown = false,
+    this.disguiseType,
+  });
+
+  /// Loại quân quyết định luật di chuyển hiện tại (nếu đang úp thì đi theo vị trí ban đầu)
+  PieceType get effectiveMovementType =>
+      (isFaceDown && disguiseType != null) ? disguiseType! : type;
+
+  Piece copyWith({
+    Side? side,
+    PieceType? type,
+    bool? isFaceDown,
+    PieceType? disguiseType,
+  }) {
+    return Piece(
+      side: side ?? this.side,
+      type: type ?? this.type,
+      isFaceDown: isFaceDown ?? this.isFaceDown,
+      disguiseType: disguiseType ?? this.disguiseType,
+    );
+  }
 
   /// Chuyển đổi sang ký tự chuẩn FEN (Đỏ viết hoa, Đen viết thường)
   String get fenChar {
@@ -50,5 +75,5 @@ class Piece extends Equatable {
   }
 
   @override
-  List<Object?> get props => [side, type];
+  List<Object?> get props => [side, type, isFaceDown, disguiseType];
 }

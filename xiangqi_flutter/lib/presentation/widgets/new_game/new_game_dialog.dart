@@ -44,6 +44,7 @@ class NewGameDialog extends StatefulWidget {
 
 class _NewGameDialogState extends State<NewGameDialog> {
   late GameMode _selectedMode;
+  late bool _isMysteryMode;
   late Side _selectedSide;
   late bool _isPlayerFirst;
   late TimeLimit _selectedTimeLimit;
@@ -52,6 +53,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
   void initState() {
     super.initState();
     _selectedMode = widget.currentState.gameMode;
+    _isMysteryMode = widget.currentState.isMysteryMode;
     _selectedSide = widget.currentState.playerSide;
     _isPlayerFirst = widget.currentState.isPlayerFirst;
     _selectedTimeLimit = widget.currentState.timeLimit;
@@ -76,6 +78,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
     context.read<GameBloc>().add(
       GameStarted(
         gameMode: _selectedMode,
+        isMysteryMode: _isMysteryMode,
         playerSide: _selectedSide,
         isPlayerFirst: _selectedMode == GameMode.twoPlayers
             ? true
@@ -89,6 +92,30 @@ class _NewGameDialogState extends State<NewGameDialog> {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings(widget.language);
+    final variantSectionTitle = switch (widget.language) {
+      AppLanguage.vi => 'Thể loại cờ',
+      AppLanguage.zhHans => '棋局类型',
+      AppLanguage.zhHant => '棋局類型',
+      AppLanguage.ja => 'ルール形式',
+      AppLanguage.ko => '대국 방식',
+      AppLanguage.en => 'Chess Variant',
+    };
+    final standardLabel = switch (widget.language) {
+      AppLanguage.vi => 'Cờ Truyền Thống',
+      AppLanguage.zhHans => '传统象棋',
+      AppLanguage.zhHant => '傳統象棋',
+      AppLanguage.ja => '通常対局',
+      AppLanguage.ko => '일반 장기',
+      AppLanguage.en => 'Standard',
+    };
+    final mysteryLabel = switch (widget.language) {
+      AppLanguage.vi => 'Cờ Úp',
+      AppLanguage.zhHans => '揭棋',
+      AppLanguage.zhHant => '揭棋',
+      AppLanguage.ja => '暗棋 (Mystery)',
+      AppLanguage.ko => '암기 (Mystery)',
+      AppLanguage.en => 'Mystery Xiangqi',
+    };
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -130,6 +157,22 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     ),
                     const Divider(color: WoodenColors.woodMid, height: 22),
 
+                    _buildSectionTitle(variantSectionTitle),
+                    SymmetricOptionRow(
+                      left: WoodenOptionTile(
+                        label: standardLabel,
+                        selected: !_isMysteryMode,
+                        onTap: () => setState(() => _isMysteryMode = false),
+                      ),
+                      right: WoodenOptionTile(
+                        label: mysteryLabel,
+                        selected: _isMysteryMode,
+                        activeBadgeColor: const Color(0xFFB71C1C),
+                        onTap: () => setState(() => _isMysteryMode = true),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
                     _buildSectionTitle(s.gameModeLabel),
                     SymmetricOptionRow(
                       left: WoodenOptionTile(
@@ -146,7 +189,6 @@ class _NewGameDialogState extends State<NewGameDialog> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
                     if (_selectedMode == GameMode.vsAi) ...[
                       _buildSectionTitle(s.chooseColorLabel),
                       SymmetricOptionRow(

@@ -38,8 +38,9 @@ class PieceMovementRules {
   static List<int> getPseudoLegalMoves(
     List<Piece?> board,
     int from,
-    Piece piece,
-  ) {
+    Piece piece, {
+    bool allowFullBoardAdvisorElephant = false,
+  }) {
     final row = from ~/ BoardConstants.cols;
     final col = from % BoardConstants.cols;
     final moves = <int>[];
@@ -59,11 +60,24 @@ class PieceMovementRules {
         break;
 
       case PieceType.advisor:
-        _addPalaceMoves(row, col, piece.side, _diagonalDirs, addIfValid);
+        if (allowFullBoardAdvisorElephant) {
+          for (final (dr, dc) in _diagonalDirs) {
+            addIfValid(row + dr, col + dc);
+          }
+        } else {
+          _addPalaceMoves(row, col, piece.side, _diagonalDirs, addIfValid);
+        }
         break;
 
       case PieceType.elephant:
-        _addElephantMoves(board, row, col, piece.side, addIfValid);
+        _addElephantMoves(
+          board,
+          row,
+          col,
+          piece.side,
+          addIfValid,
+          allowCrossRiver: allowFullBoardAdvisorElephant,
+        );
         break;
 
       case PieceType.horse:
@@ -107,13 +121,16 @@ class PieceMovementRules {
     int row,
     int col,
     Side side,
-    void Function(int r, int c) addIfValid,
-  ) {
+    void Function(int r, int c) addIfValid, {
+    bool allowCrossRiver = false,
+  }) {
     for (final (dr, dc) in _elephantDirs) {
       final nr = row + dr;
       final nc = col + dc;
-      if (side == Side.red && nr < 5) continue;
-      if (side == Side.black && nr > 4) continue;
+      if (!allowCrossRiver) {
+        if (side == Side.red && nr < 5) continue;
+        if (side == Side.black && nr > 4) continue;
+      }
 
       if (_isInsideBoard(nr, nc)) {
         final eyeR = row + dr ~/ 2;

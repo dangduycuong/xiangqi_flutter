@@ -1,6 +1,7 @@
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
+import 'package:xiangqi_flutter/engine/mystery_ai_engine.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_board_processor.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
@@ -12,6 +13,34 @@ class GameAiCoordinator {
     required GameState currentState,
     required void Function() onGameEnded,
   }) async {
+    if (currentState.isMysteryMode) {
+      final mysteryMove = await MysteryAiEngine.findBestMove(
+        board: currentState.board,
+        side: currentState.currentTurn,
+        difficulty: currentState.difficulty,
+        fenHistory: currentState.fenHistory,
+      );
+
+      if (mysteryMove != null) {
+        final afterAiState = GameBoardProcessor.applyMove(
+          currentState,
+          mysteryMove,
+        );
+        if (afterAiState.status == GameStatus.redWon ||
+            afterAiState.status == GameStatus.blackWon) {
+          onGameEnded();
+        }
+        return afterAiState.copyWith(isAiThinking: false);
+      }
+      onGameEnded();
+      return currentState.copyWith(
+        isAiThinking: false,
+        status: currentState.playerSide == Side.red
+            ? GameStatus.redWon
+            : GameStatus.blackWon,
+      );
+    }
+
     if (FenHelper.validateBoard(currentState.board, currentState.currentTurn) !=
         null) {
       onGameEnded();
@@ -48,6 +77,29 @@ class GameAiCoordinator {
     required XiangqiEngine engine,
     required GameState currentState,
   }) async {
+    if (currentState.isMysteryMode) {
+      final mysteryHint = await MysteryAiEngine.findBestMove(
+        board: currentState.board,
+        side: currentState.currentTurn,
+        difficulty: AiDifficulty.master,
+        fenHistory: currentState.fenHistory,
+      );
+
+      if (mysteryHint != null) {
+        final validTargets = MoveValidator.getValidMoves(
+          currentState.board,
+          mysteryHint.from,
+        );
+        return currentState.copyWith(
+          isAiThinking: false,
+          hintMove: () => mysteryHint,
+          selectedIndex: () => mysteryHint.from,
+          validMoves: validTargets,
+        );
+      }
+      return currentState.copyWith(isAiThinking: false);
+    }
+
     final suggestedMove = await engine.getBestMove(
       currentState.fenHistory.last,
       AiDifficulty.master,

@@ -8,10 +8,18 @@ class MoveValidator {
     final piece = board[fromIndex];
     if (piece == null) return [];
 
+    final movementPiece = Piece(
+      side: piece.side,
+      type: piece.effectiveMovementType,
+    );
+    final isRevealedMysteryPiece =
+        !piece.isFaceDown && piece.disguiseType != null;
+
     final pseudoMoves = PieceMovementRules.getPseudoLegalMoves(
       board,
       fromIndex,
-      piece,
+      movementPiece,
+      allowFullBoardAdvisorElephant: isRevealedMysteryPiece,
     );
     final validMoves = <int>[];
 
@@ -54,7 +62,18 @@ class MoveValidator {
     for (int i = 0; i < BoardConstants.totalSquares; i++) {
       final p = board[i];
       if (p != null && p.side == enemySide) {
-        final enemyMoves = PieceMovementRules.getPseudoLegalMoves(board, i, p);
+        final movementPiece = Piece(
+          side: p.side,
+          type: p.effectiveMovementType,
+        );
+        final isRevealedMysteryPiece = !p.isFaceDown && p.disguiseType != null;
+
+        final enemyMoves = PieceMovementRules.getPseudoLegalMoves(
+          board,
+          i,
+          movementPiece,
+          allowFullBoardAdvisorElephant: isRevealedMysteryPiece,
+        );
         if (enemyMoves.contains(myKingIndex)) {
           return true;
         }

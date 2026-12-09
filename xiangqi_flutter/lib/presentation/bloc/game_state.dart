@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:xiangqi_flutter/core/constants/board_constants.dart';
 import 'package:xiangqi_flutter/core/constants/puzzle_constants.dart';
 import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
+import 'package:xiangqi_flutter/core/utils/mystery_board_helper.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
@@ -27,7 +28,9 @@ typedef StringList = List<String>;
 
 class GameState extends Equatable {
   final GameMode gameMode;
+  final bool isMysteryMode;
   final BoardGrid board;
+  final List<BoardGrid> boardHistory;
   final Side currentTurn;
   final Side playerSide;
   final bool isPlayerFirst;
@@ -49,7 +52,9 @@ class GameState extends Equatable {
 
   const GameState({
     this.gameMode = GameMode.vsAi,
+    this.isMysteryMode = false,
     required this.board,
+    this.boardHistory = const [],
     required this.currentTurn,
     this.playerSide = Side.red,
     this.isPlayerFirst = true,
@@ -72,6 +77,7 @@ class GameState extends Equatable {
 
   factory GameState.initial({
     GameMode gameMode = GameMode.vsAi,
+    bool isMysteryMode = false,
     AiDifficulty difficulty = AiDifficulty.medium,
     Side playerSide = Side.red,
     bool isPlayerFirst = true,
@@ -82,13 +88,21 @@ class GameState extends Equatable {
         ? playerSide
         : (playerSide == Side.red ? Side.black : Side.red);
 
-    final initialFen = firstSide == Side.red
-        ? BoardConstants.initialFenRedFirst
-        : BoardConstants.initialFenBlackFirst;
+    final initialBoard = isMysteryMode
+        ? MysteryBoardHelper.createShuffledMysteryBoard()
+        : FenHelper.fenToBoard(
+            firstSide == Side.red
+                ? BoardConstants.initialFenRedFirst
+                : BoardConstants.initialFenBlackFirst,
+          );
+
+    final initialFen = FenHelper.boardToFen(initialBoard, firstSide);
 
     return GameState(
       gameMode: gameMode,
-      board: FenHelper.fenToBoard(initialFen),
+      isMysteryMode: isMysteryMode,
+      board: initialBoard,
+      boardHistory: [initialBoard],
       currentTurn: firstSide,
       playerSide: playerSide,
       isPlayerFirst: isPlayerFirst,
@@ -105,7 +119,9 @@ class GameState extends Equatable {
 
   GameState copyWith({
     GameMode? gameMode,
+    bool? isMysteryMode,
     BoardGrid? board,
+    List<BoardGrid>? boardHistory,
     Side? currentTurn,
     Side? playerSide,
     bool? isPlayerFirst,
@@ -127,7 +143,9 @@ class GameState extends Equatable {
   }) {
     return GameState(
       gameMode: gameMode ?? this.gameMode,
+      isMysteryMode: isMysteryMode ?? this.isMysteryMode,
       board: board ?? this.board,
+      boardHistory: boardHistory ?? this.boardHistory,
       currentTurn: currentTurn ?? this.currentTurn,
       playerSide: playerSide ?? this.playerSide,
       isPlayerFirst: isPlayerFirst ?? this.isPlayerFirst,
@@ -156,7 +174,9 @@ class GameState extends Equatable {
   @override
   List<Object?> get props => [
     gameMode,
+    isMysteryMode,
     board,
+    boardHistory,
     currentTurn,
     playerSide,
     isPlayerFirst,

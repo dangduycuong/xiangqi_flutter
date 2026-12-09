@@ -23,6 +23,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<GameStarted>(_onGameStarted);
     on<PlayerSideChanged>(_onPlayerSideChanged);
     on<SquareTapped>(_onSquareTapped);
+    on<RevealedPieceChanged>(_onRevealedPieceChanged);
     on<UndoRequested>(_onUndoRequested);
     on<DifficultyChanged>(_onDifficultyChanged);
     on<HintRequested>(_onHintRequested);
@@ -64,7 +65,9 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(
       GameState(
         gameMode: GameMode.vsAi,
+        isMysteryMode: false,
         board: board,
+        boardHistory: [board],
         currentTurn: turn,
         playerSide: turn,
         isPlayerFirst: true,
@@ -117,11 +120,13 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   Future<void> _onGameStarted(GameStarted e, GameEmitter emit) async {
     final mode = e.gameMode ?? state.gameMode;
+    final isMystery = e.isMysteryMode ?? false;
     final side = e.playerSide ?? state.playerSide;
     final first = e.isPlayerFirst ?? state.isPlayerFirst;
     final limit = e.timeLimit ?? state.timeLimit;
     final initialState = GameState.initial(
       gameMode: mode,
+      isMysteryMode: isMystery,
       difficulty: e.difficulty ?? state.difficulty,
       playerSide: side,
       isPlayerFirst: first,
@@ -142,6 +147,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     if (state.isAiThinking || e.playerSide == state.playerSide) return;
     final initialState = GameState.initial(
       gameMode: state.gameMode,
+      isMysteryMode: state.isMysteryMode,
       difficulty: state.difficulty,
       playerSide: e.playerSide,
       isPlayerFirst: e.playerSide == Side.red,
@@ -153,6 +159,53 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     if (state.gameMode == GameMode.vsAi && e.playerSide == Side.black) {
       await _triggerAiTurn(initialState, emit);
     }
+  }
+
+  /// Đổi quân cờ đã lật sang loại quân mong muốn (dùng trong chế độ Cờ Úp)
+  /// Đổi quân cờ đã lật sang loại quân mong muốn (dùng trong chế độ Cờ Úp)
+  void _onRevealedPieceChanged(RevealedPieceChanged e, GameEmitter emit) {
+    if (!state.isMysteryMode || state.isAiThinking) return;
+    final target = state.board[e.index];
+    if (target == null ||
+        target.isFaceDown ||
+        target.type == PieceType.general) {
+      return;
+    }
+
+    final updatedBoard = [...state.board];
+    updatedBoard[e.index] = target.copyWith(type: e.newType);
+
+    final updatedFen = FenHelper.boardToFen(updatedBoard, state.currentTurn);
+    final updatedHistory = [...state.fenHistory];
+    if (updatedHistory.isNotEmpty) {
+      updatedHistory[updatedHistory.length - 1] = updatedFen;
+    }
+
+    final updatedBoards = [...state.boardHistory];
+    if (updatedBoards.isNotEmpty) {
+      updatedBoards[updatedBoards.length - 1] = updatedBoard;
+    }
+
+    GameStatus nextStatus = GameStatus.playing;
+    if (MoveValidator.isCheckmate(updatedBoard, state.currentTurn)) {
+      nextStatus = state.currentTurn == Side.red
+          ? GameStatus.redWon
+          : GameStatus.blackWon;
+    } else if (MoveValidator.isKingInCheck(updatedBoard, state.currentTurn)) {
+      nextStatus = GameStatus.check;
+    }
+
+    SoundHelper.playMove();
+    emit(
+      state.copyWith(
+        board: updatedBoard,
+        boardHistory: updatedBoards,
+        selectedIndex: () => null,
+        validMoves: const [],
+        status: nextStatus,
+        fenHistory: updatedHistory,
+      ),
+    );
   }
 
   Future<void> _onForceAiMoveToggled(
@@ -175,10 +228,15 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     if (state.currentTurn == state.playerSide) {
       if (state.fenHistory.length < 2) return;
       SoundHelper.playMove();
+      final updatedBoards = [...state.boardHistory];
+      if (updatedBoards.length >= 2) {
+        updatedBoards.removeLast();
+      }
       emit(
         GameBoardProcessor.restoreFromHistory(
           state,
           [...state.fenHistory]..removeLast(),
+          updatedBoardHistory: updatedBoards,
           isForcingAiMove: true,
           recalculatePuzzleMoves: false,
         ),
@@ -205,7 +263,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         state.currentTurn != state.playerSide) {
       return;
     }
-    if (FenHelper.validateBoard(state.board, state.currentTurn) != null) {
+    if (!state.isMysteryMode &&
+        FenHelper.validateBoard(state.board, state.currentTurn) != null) {
       return;
     }
     emit(state.copyWith(isAiThinking: true));
@@ -235,6 +294,17 @@ class GameBloc extends Bloc<GameEvent, GameState> {
           validMoves: MoveValidator.getValidMoves(state.board, e.index),
         ),
       );
+      return;
+    }
+
+    if (state.isMysteryMode &&
+        tappedPiece != null &&
+        tappedPiece.side != state.currentTurn &&
+        !tappedPiece.isFaceDown &&
+        tappedPiece.type != PieceType.general &&
+        !(state.selectedIndex != null && state.validMoves.contains(e.index))) {
+      SoundHelper.playMove();
+      emit(state.copyWith(selectedIndex: () => e.index, validMoves: const []));
       return;
     }
 
@@ -282,7 +352,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(state.copyWith(selectedIndex: () => null, validMoves: const []));
   }
 
-  Future<void> _triggerAiTurn(GameState currentState, GameEmitter emit) async {
+  Future _triggerAiTurn(GameState currentState, GameEmitter emit) async {
     emit(currentState.copyWith(isAiThinking: true));
     emit(
       await GameAiCoordinator.executeAiTurn(
@@ -302,12 +372,22 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     SoundHelper.playMove();
     final history = [...state.fenHistory]..removeLast();
+    final boards = [...state.boardHistory];
+    if (boards.isNotEmpty) boards.removeLast();
+
     if (state.gameMode == GameMode.vsAi &&
         state.currentTurn == state.playerSide &&
         history.length >= 2) {
       history.removeLast();
+      if (boards.isNotEmpty) boards.removeLast();
     }
-    emit(GameBoardProcessor.restoreFromHistory(state, history));
+    emit(
+      GameBoardProcessor.restoreFromHistory(
+        state,
+        history,
+        updatedBoardHistory: boards,
+      ),
+    );
     _startClockIfNeeded(state.timeLimit);
   }
 }

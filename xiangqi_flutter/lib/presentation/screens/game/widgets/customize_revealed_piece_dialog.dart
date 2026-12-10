@@ -63,78 +63,65 @@ class CustomizeRevealedPieceDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: WoodenColors.panelCream,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: WoodenColors.woodMid, width: 4),
+    return WoodenDialogShell(
+      maxWidth: 340,
+      borderWidth: 4,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _title,
+            style: WoodenTextStyles.dialogTitle.copyWith(fontSize: 18),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _title,
-                style: const TextStyle(
-                  color: WoodenColors.textDarkBrown,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const Divider(color: WoodenColors.woodMid, height: 20),
-              Wrap(
-                spacing: 14,
-                runSpacing: 14,
-                alignment: WrapAlignment.center,
-                children: MysteryBoardHelper.customizableTypes.map((type) {
-                  final isCurrent = currentPiece.type == type;
-                  return InkWell(
+          const Divider(color: WoodenColors.woodMid, height: 20),
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            alignment: WrapAlignment.center,
+            children: MysteryBoardHelper.customizableTypes.map((type) {
+              final isCurrent = currentPiece.type == type;
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.pop(context, type),
+                child: Container(
+                  width: 82,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isCurrent
+                        ? WoodenColors.woodMid.withValues(alpha: 0.25)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => Navigator.pop(context, type),
-                    child: Container(
-                      width: 82,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isCurrent
-                            ? WoodenColors.woodMid.withValues(alpha: 0.25)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isCurrent
-                              ? const Color(0xFFB71C1C)
-                              : WoodenColors.woodMid.withValues(alpha: 0.4),
-                          width: isCurrent ? 2 : 1,
+                    border: Border.all(
+                      color: isCurrent
+                          ? WoodenColors.crimson
+                          : WoodenColors.woodMid.withValues(alpha: 0.4),
+                      width: isCurrent ? 2 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      PieceWidget(
+                        piece: Piece(side: currentPiece.side, type: type),
+                        isSelected: false,
+                        size: 42,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _pieceLabel(type),
+                        style: const TextStyle(
+                          color: WoodenColors.textDarkBrown,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      child: Column(
-                        children: [
-                          PieceWidget(
-                            piece: Piece(side: currentPiece.side, type: type),
-                            isSelected: false,
-                            size: 42,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _pieceLabel(type),
-                            style: const TextStyle(
-                              color: WoodenColors.textDarkBrown,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
           ),
-        ),
+        ],
       ),
     );
   }

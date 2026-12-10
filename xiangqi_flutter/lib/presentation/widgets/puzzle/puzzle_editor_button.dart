@@ -19,7 +19,11 @@ class PuzzleEditorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return WoodenActionButton(
+      label: label,
+      icon: Icons.edit_note_rounded,
+      fontSize: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
       onTap: () {
         final bloc = context.read<GameBloc>();
         Navigator.pop(context);
@@ -36,44 +40,6 @@ class PuzzleEditorButton extends StatelessWidget {
           ),
         );
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF6D3B18), Color(0xFF3E1F0B)],
-          ),
-          border: Border.all(color: WoodenColors.goldBorder, width: 1.8),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black38,
-              offset: Offset(0, 3),
-              blurRadius: 5,
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.edit_note_rounded,
-              color: Color(0xFFFFECB3),
-              size: 20,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFFFFECB3),
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -19,7 +19,7 @@ class StartGameButton extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFB71C1C), Color(0xFF7F0000)],
+            colors: [Color(0xFF6D3B18), Color(0xFF3E1F0B)],
           ),
           border: Border.all(color: WoodenColors.goldBorder, width: 2.2),
           boxShadow: const [

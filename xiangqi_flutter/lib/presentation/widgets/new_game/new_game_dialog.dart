@@ -14,12 +14,14 @@ class NewGameDialog extends StatefulWidget {
   final GameState currentState;
   final AppLanguage language;
   final VoidCallback? onStarted;
+  final bool? forcedMysteryMode;
 
   const NewGameDialog({
     super.key,
     required this.currentState,
     required this.language,
     this.onStarted,
+    this.forcedMysteryMode,
   });
 
   static Future<void> show(
@@ -27,6 +29,7 @@ class NewGameDialog extends StatefulWidget {
     GameState currentState, {
     required AppLanguage language,
     VoidCallback? onStarted,
+    bool? forcedMysteryMode,
   }) {
     return showDialog(
       context: context,
@@ -34,6 +37,7 @@ class NewGameDialog extends StatefulWidget {
         currentState: currentState,
         language: language,
         onStarted: onStarted,
+        forcedMysteryMode: forcedMysteryMode,
       ),
     );
   }
@@ -53,7 +57,8 @@ class _NewGameDialogState extends State<NewGameDialog> {
   void initState() {
     super.initState();
     _selectedMode = widget.currentState.gameMode;
-    _isMysteryMode = widget.currentState.isMysteryMode;
+    _isMysteryMode =
+        widget.forcedMysteryMode ?? widget.currentState.isMysteryMode;
     _selectedSide = widget.currentState.playerSide;
     _isPlayerFirst = widget.currentState.isPlayerFirst;
     _selectedTimeLimit = widget.currentState.timeLimit;
@@ -92,6 +97,26 @@ class _NewGameDialogState extends State<NewGameDialog> {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings(widget.language);
+    final dialogTitle = widget.forcedMysteryMode == null
+        ? s.newGameSetup
+        : (widget.forcedMysteryMode!
+              ? switch (widget.language) {
+                  AppLanguage.vi => 'Tạo Ván Cờ Úp',
+                  AppLanguage.zhHans => '新建揭棋对局',
+                  AppLanguage.zhHant => '新建揭棋對局',
+                  AppLanguage.ja => '暗棋の新規対局',
+                  AppLanguage.ko => '암기 새 대국',
+                  AppLanguage.en => 'New Mystery Game',
+                }
+              : switch (widget.language) {
+                  AppLanguage.vi => 'Tạo Ván Cờ Tướng',
+                  AppLanguage.zhHans => '新建传统象棋',
+                  AppLanguage.zhHant => '新建傳統象棋',
+                  AppLanguage.ja => '通常対局の設定',
+                  AppLanguage.ko => '일반 장기 새 대국',
+                  AppLanguage.en => 'New Standard Game',
+                });
+
     final variantSectionTitle = switch (widget.language) {
       AppLanguage.vi => 'Thể loại cờ',
       AppLanguage.zhHans => '棋局类型',
@@ -146,7 +171,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
                   children: [
                     Center(
                       child: Text(
-                        s.newGameSetup,
+                        dialogTitle,
                         style: const TextStyle(
                           color: WoodenColors.textDarkBrown,
                           fontSize: 21,
@@ -157,21 +182,23 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     ),
                     const Divider(color: WoodenColors.woodMid, height: 22),
 
-                    _buildSectionTitle(variantSectionTitle),
-                    SymmetricOptionRow(
-                      left: WoodenOptionTile(
-                        label: standardLabel,
-                        selected: !_isMysteryMode,
-                        onTap: () => setState(() => _isMysteryMode = false),
+                    if (widget.forcedMysteryMode == null) ...[
+                      _buildSectionTitle(variantSectionTitle),
+                      SymmetricOptionRow(
+                        left: WoodenOptionTile(
+                          label: standardLabel,
+                          selected: !_isMysteryMode,
+                          onTap: () => setState(() => _isMysteryMode = false),
+                        ),
+                        right: WoodenOptionTile(
+                          label: mysteryLabel,
+                          selected: _isMysteryMode,
+                          activeBadgeColor: const Color(0xFFB71C1C),
+                          onTap: () => setState(() => _isMysteryMode = true),
+                        ),
                       ),
-                      right: WoodenOptionTile(
-                        label: mysteryLabel,
-                        selected: _isMysteryMode,
-                        activeBadgeColor: const Color(0xFFB71C1C),
-                        onTap: () => setState(() => _isMysteryMode = true),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
+                    ],
 
                     _buildSectionTitle(s.gameModeLabel),
                     SymmetricOptionRow(

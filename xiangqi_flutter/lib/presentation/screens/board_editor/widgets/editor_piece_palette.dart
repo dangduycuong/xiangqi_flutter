@@ -59,6 +59,7 @@ class EditorPiecePalette extends StatelessWidget {
           const SizedBox(height: 6),
           _buildPaletteRow(_blackPalette, includeEraser: true),
           const SizedBox(height: 10),
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -67,13 +68,15 @@ class EditorPiecePalette extends StatelessWidget {
                 label: strings.savePuzzle,
                 colors: const [WoodenColors.woodLight, WoodenColors.woodMid],
                 textColor: WoodenColors.textDarkBrown,
+                borderColor: WoodenColors.woodDark,
                 onTap: onSaveTap,
               ),
               _buildWoodenActionBtn(
                 icon: Icons.play_arrow_rounded,
                 label: strings.playNow,
-                colors: const [Color(0xFFB71C1C), Color(0xFF7F0000)],
+                colors: const [Color(0xFF6D3B18), Color(0xFF3E1F0B)],
                 textColor: const Color(0xFFFFECB3),
+                borderColor: WoodenColors.goldBorder,
                 onTap: onPlayTap,
               ),
             ],
@@ -142,6 +145,7 @@ class EditorPiecePalette extends StatelessWidget {
     required String label,
     required List<Color> colors,
     required Color textColor,
+    Color borderColor = WoodenColors.woodDark,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -155,7 +159,7 @@ class EditorPiecePalette extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: colors,
           ),
-          border: Border.all(color: WoodenColors.woodDark, width: 1.8),
+          border: Border.all(color: borderColor, width: 1.8),
           boxShadow: const [
             BoxShadow(
               color: Colors.black26,

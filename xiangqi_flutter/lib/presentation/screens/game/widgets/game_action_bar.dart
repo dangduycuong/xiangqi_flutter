@@ -8,6 +8,7 @@ import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_event.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/game/widgets/customize_revealed_piece_dialog.dart';
+import 'package:xiangqi_flutter/presentation/widgets/new_game/new_game_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class GameActionBar extends StatelessWidget {
@@ -121,6 +122,26 @@ class GameActionBar extends StatelessWidget {
             },
             onPressed: () => Navigator.pop(context),
           ),
+          if (!isPuzzleMode)
+            _buildLabeledCircleButton(
+              icon: Icons.add_circle_outline_rounded,
+              label: switch (language) {
+                AppLanguage.vi => 'Ván mới',
+                AppLanguage.en => 'New Game',
+                AppLanguage.zhHans => '新局',
+                AppLanguage.zhHant => '新局',
+                AppLanguage.ja => '新規対局',
+                AppLanguage.ko => '새 대국',
+              },
+              onPressed: state.isAiThinking
+                  ? null
+                  : () => NewGameDialog.show(
+                      context,
+                      state,
+                      language: language,
+                      forcedMysteryMode: state.isMysteryMode,
+                    ),
+            ),
           _buildLabeledCircleButton(
             icon: Icons.undo_rounded,
             label: strings.undo,

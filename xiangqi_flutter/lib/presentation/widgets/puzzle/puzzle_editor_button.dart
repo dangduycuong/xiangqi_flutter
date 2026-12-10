@@ -19,18 +19,8 @@ class PuzzleEditorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF9E1C1C),
-        foregroundColor: const Color(0xFFFFECB3),
-        elevation: 4,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: WoodenColors.goldBorder, width: 1.8),
-        ),
-      ),
-      onPressed: () {
+    return GestureDetector(
+      onTap: () {
         final bloc = context.read<GameBloc>();
         Navigator.pop(context);
         Navigator.push(
@@ -46,10 +36,43 @@ class PuzzleEditorButton extends StatelessWidget {
           ),
         );
       },
-      icon: const Icon(Icons.edit_note_rounded, size: 20),
-      label: Text(
-        label,
-        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF6D3B18), Color(0xFF3E1F0B)],
+          ),
+          border: Border.all(color: WoodenColors.goldBorder, width: 1.8),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black38,
+              offset: Offset(0, 3),
+              blurRadius: 5,
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.edit_note_rounded,
+              color: Color(0xFFFFECB3),
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFFFFECB3),
+                fontWeight: FontWeight.w900,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

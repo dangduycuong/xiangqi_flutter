@@ -16,7 +16,7 @@ class AboutGameDialog extends StatelessWidget {
   }
 
   Future<void> _openGithubRepo() async {
-    final uri = Uri.parse('https://github.com/dangduycuong/xiangqi_flutter');
+    final uri = Uri.parse('https://github.com');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -65,159 +65,113 @@ class AboutGameDialog extends StatelessWidget {
       AppLanguage.ko => 'GPL-3.0 라이선스 보기',
     };
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
+    return WoodenDialogShell(
+      maxWidth: 420,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-              decoration: BoxDecoration(
-                color: WoodenColors.panelCream,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: WoodenColors.woodMid, width: 5),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black87,
-                    blurRadius: 18,
-                    offset: Offset(0, 8),
-                  ),
-                ],
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            titleText,
+            textAlign: TextAlign.center,
+            style: WoodenTextStyles.dialogTitle.copyWith(fontSize: 20),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'v1.0.0',
+            style: TextStyle(
+              color: WoodenColors.woodDark,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const Divider(color: WoodenColors.woodMid, height: 24),
+          Text(
+            descText,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: WoodenColors.textDarkBrown,
+              fontSize: 14,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: WoodenColors.panelInner,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: WoodenColors.woodMid.withValues(alpha: 0.6),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    titleText,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: WoodenColors.textDarkBrown,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      fontFamily: 'serif',
-                    ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  engineNotice,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: WoodenColors.textDarkBrown,
+                    fontSize: 12.5,
+                    height: 1.4,
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'v1.0.0',
-                    style: TextStyle(
-                      color: WoodenColors.woodDark,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Divider(color: WoodenColors.woodMid, height: 24),
-                  Text(
-                    descText,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: WoodenColors.textDarkBrown,
-                      fontSize: 14,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE7D0A9),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: WoodenColors.woodMid.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                ),
+                const SizedBox(height: 10),
+                InkWell(
+                  onTap: _openGithubRepo,
+                  borderRadius: BorderRadius.circular(8),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          engineNotice,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: WoodenColors.textDarkBrown,
-                            fontSize: 12.5,
-                            height: 1.4,
-                          ),
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 15,
+                          color: WoodenColors.crimson,
                         ),
-                        const SizedBox(height: 10),
-                        InkWell(
-                          onTap: _openGithubRepo,
-                          borderRadius: BorderRadius.circular(8),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 15,
-                                  color: Color(0xFF8E1C1C),
-                                ),
-                                SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'https://github.com/dangduycuong/xiangqi_flutter',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Color(0xFF8E1C1C),
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: Color(0xFF8E1C1C),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                        SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'https://github.com',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: WoodenColors.crimson,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              decoration: TextDecoration.underline,
+                              decorationColor: WoodenColors.crimson,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: WoodenColors.woodDark,
-                      foregroundColor: const Color(0xFFFFECB3),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    onPressed: () {
-                      showLicensePage(
-                        context: context,
-                        applicationName: s.appTitle,
-                        applicationVersion: '1.0.0',
-                        applicationLegalese: 'Xiangqi Engine: Pikafish (Copyright © Stockfish & Pikafish developers) - Licensed under GNU GPL v3.0.',
-                      );
-                    },
-                    icon: const Icon(Icons.description_outlined, size: 18),
-                    label: Text(
-                      licenseBtnText,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Positioned(
-              top: -12,
-              right: -10,
-              child: WoodenCircleButton(
-                icon: Icons.close_rounded,
-                size: 40,
-                onPressed: () => Navigator.pop(context),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          WoodenActionButton(
+            label: licenseBtnText,
+            icon: Icons.description_outlined,
+            variant: WoodenButtonVariant.primary,
+            fontSize: 13.5,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            onTap: () {
+              showLicensePage(
+                context: context,
+                applicationName: s.appTitle,
+                applicationVersion: '1.0.0',
+                applicationLegalese: 'Xiangqi Engine: Pikafish (Copyright © Stockfish & Pikafish developers) - Licensed under GNU GPL v3.0.',
+              );
+            },
+          ),
+        ],
       ),
     );
   }

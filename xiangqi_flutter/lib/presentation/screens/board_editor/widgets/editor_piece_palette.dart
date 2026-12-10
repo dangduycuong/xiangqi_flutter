@@ -59,24 +59,29 @@ class EditorPiecePalette extends StatelessWidget {
           const SizedBox(height: 6),
           _buildPaletteRow(_blackPalette, includeEraser: true),
           const SizedBox(height: 10),
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _buildWoodenActionBtn(
+              WoodenActionButton(
                 icon: Icons.bookmark_add_rounded,
                 label: strings.savePuzzle,
-                colors: const [WoodenColors.woodLight, WoodenColors.woodMid],
-                textColor: WoodenColors.textDarkBrown,
-                borderColor: WoodenColors.woodDark,
+                variant: WoodenButtonVariant.secondary,
+                fontSize: 13.5,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 9,
+                ),
                 onTap: onSaveTap,
               ),
-              _buildWoodenActionBtn(
+              WoodenActionButton(
                 icon: Icons.play_arrow_rounded,
                 label: strings.playNow,
-                colors: const [Color(0xFF6D3B18), Color(0xFF3E1F0B)],
-                textColor: const Color(0xFFFFECB3),
-                borderColor: WoodenColors.goldBorder,
+                variant: WoodenButtonVariant.primary,
+                fontSize: 13.5,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 9,
+                ),
                 onTap: onPlayTap,
               ),
             ],

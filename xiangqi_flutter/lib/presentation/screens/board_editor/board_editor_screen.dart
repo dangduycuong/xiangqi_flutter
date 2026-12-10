@@ -78,6 +78,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
     switch (widget.language) {
       case AppLanguage.vi:
         return {
+          'title': 'Quét Thế Cờ Bằng AI',
+          'desc': 'Chụp ảnh bàn cờ thật hoặc chọn ảnh từ sách báo để AI tự động nhận diện và xếp lại thế cờ lên bàn cờ số.',
+          'disclaimer': 'Lưu ý: Kết quả nhận diện từ AI có thể chưa chính xác tuyệt đối, vui lòng kiểm tra và chỉnh sửa lại quân cờ nếu cần.',
           'camera': 'Chụp ảnh bàn cờ',
           'gallery': 'Chọn từ thư viện ảnh',
           'success': 'Đã nhận diện thế cờ từ ảnh!',
@@ -86,6 +89,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
         };
       case AppLanguage.zhHans:
         return {
+          'title': 'AI 智能识谱',
+          'desc': '拍摄实体棋盘或选择棋书图片，AI 将自动识别并还原残局局面。',
+          'disclaimer': '提示：AI 识别结果可能存在误差，导入后请核对并按需微调棋子位置。',
           'camera': '拍摄棋盘照片',
           'gallery': '从相册选择',
           'success': '已成功识别棋局！',
@@ -94,6 +100,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
         };
       case AppLanguage.zhHant:
         return {
+          'title': 'AI 智能識譜',
+          'desc': '拍攝實體棋盤或選擇棋書圖片，AI 將自動識別並還原殘局局面。',
+          'disclaimer': '提示：AI 識別結果可能存在誤差，匯入後請核對並按需微調棋子位置。',
           'camera': '拍攝棋盤照片',
           'gallery': '從相簿選擇',
           'success': '已成功識別棋局！',
@@ -102,6 +111,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
         };
       case AppLanguage.ja:
         return {
+          'title': 'AI 盤面スキャン',
+          'desc': '実際の盤面や棋書の写真を撮影・選択すると、AIが自動で駒の配置を盤面に再現します。',
+          'disclaimer': 'ご注意：AIの認識結果には誤差が生じる場合があります。必要に応じて駒の位置を確認・修正してください。',
           'camera': '盤面を撮影',
           'gallery': 'ライブラリから選択',
           'success': '盤面を認識しました！',
@@ -110,6 +122,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
         };
       case AppLanguage.ko:
         return {
+          'title': 'AI 기보 스캐너',
+          'desc': '실제 장기판이나 기보 책의 사진을 촬영하거나 선택하면 AI가 자동으로 기물 배치를 복원합니다.',
+          'disclaimer': '참고: AI 인식 결과는 정확하지 않을 수 있으므로 필요시 기물 위치를 확인하고 수정해 주세요.',
           'camera': '체스판 사진 촬영',
           'gallery': '앨범에서 선택',
           'success': '기보를 인식했습니다!',
@@ -118,6 +133,9 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
         };
       case AppLanguage.en:
         return {
+          'title': 'AI Board Scanner',
+          'desc': 'Take a photo of a real board or select an image from a book to automatically recognize and reconstruct the position.',
+          'disclaimer': 'Note: AI recognition results may not be 100% accurate. Please review and adjust piece positions if needed.',
           'camera': 'Take Photo of Board',
           'gallery': 'Choose from Photo Library',
           'success': 'Board position recognized!',
@@ -135,34 +153,138 @@ class _BoardEditorScreenState extends State<BoardEditorScreen> {
       context: context,
       backgroundColor: WoodenColors.panelCream,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(
-                Icons.camera_alt_rounded,
-                color: WoodenColors.textDarkBrown,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: WoodenColors.woodMid.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
-              title: Text(
-                t['camera']!,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: WoodenColors.textDarkBrown,
+                    size: 22,
+                  ),
+
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t['title']!,
+                      style: const TextStyle(
+                        color: WoodenColors.textDarkBrown,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'serif',
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.photo_library_rounded,
-                color: WoodenColors.textDarkBrown,
+              const SizedBox(height: 6),
+              Text(
+                t['desc']!,
+                style: TextStyle(
+                  color: WoodenColors.textDarkBrown.withValues(alpha: 0.85),
+                  fontSize: 13.5,
+                  height: 1.4,
+                ),
               ),
-              title: Text(
-                t['gallery']!,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              const SizedBox(height: 14),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: WoodenColors.woodMid.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.camera_alt_rounded,
+                        color: WoodenColors.textDarkBrown,
+                      ),
+                      title: Text(
+                        t['camera']!,
+                        style: const TextStyle(
+                          color: WoodenColors.textDarkBrown,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: WoodenColors.textDarkBrown,
+                      ),
+                      onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                    ),
+                    Divider(
+                      height: 1,
+                      color: WoodenColors.woodMid.withValues(alpha: 0.25),
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.photo_library_rounded,
+                        color: WoodenColors.textDarkBrown,
+                      ),
+                      title: Text(
+                        t['gallery']!,
+                        style: const TextStyle(
+                          color: WoodenColors.textDarkBrown,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: WoodenColors.textDarkBrown,
+                      ),
+                      onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                    ),
+                  ],
+                ),
               ),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: WoodenColors.textDarkBrown.withValues(alpha: 0.7),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      t['disclaimer']!,
+                      style: TextStyle(
+                        color: WoodenColors.textDarkBrown.withValues(
+                          alpha: 0.75,
+                        ),
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/screens/board_editor/board_editor_screen.dart';
+import 'package:xiangqi_flutter/presentation/screens/home/widgets/home_menu_badges.dart';
 import 'package:xiangqi_flutter/presentation/widgets/new_game/new_game_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/puzzle_dialog.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
@@ -23,17 +24,68 @@ class HomeMenuList extends StatelessWidget {
   String get _aiScannerTitle {
     switch (language) {
       case AppLanguage.vi:
-        return 'Quét Thế Cờ AI';
+        return 'Quét Ảnh AI';
       case AppLanguage.zhHans:
-        return 'AI 拍照识谱';
+        return 'AI 识谱';
       case AppLanguage.zhHant:
-        return 'AI 拍照識譜';
+        return 'AI 識譜';
       case AppLanguage.ja:
-        return 'AI 盤面スキャン';
+        return 'AI 盤面認識';
       case AppLanguage.ko:
-        return 'AI 기보 스캐너';
+        return 'AI 기보 스캔';
       case AppLanguage.en:
-        return 'AI Board Scanner';
+        return 'AI Scanner';
+    }
+  }
+
+  String get _standardXiangqiTitle {
+    switch (language) {
+      case AppLanguage.vi:
+        return 'Cờ Tướng';
+      case AppLanguage.zhHans:
+        return '象棋';
+      case AppLanguage.zhHant:
+        return '象棋';
+      case AppLanguage.ja:
+        return 'シャンチー';
+      case AppLanguage.ko:
+        return '장기';
+      case AppLanguage.en:
+        return 'Xiangqi';
+    }
+  }
+
+  String get _mysteryXiangqiTitle {
+    switch (language) {
+      case AppLanguage.vi:
+        return 'Cờ Úp';
+      case AppLanguage.zhHans:
+        return '揭棋';
+      case AppLanguage.zhHant:
+        return '揭棋';
+      case AppLanguage.ja:
+        return '暗棋';
+      case AppLanguage.ko:
+        return '암기';
+      case AppLanguage.en:
+        return 'Mystery Chess';
+    }
+  }
+
+  String get _endgamePuzzleTitle {
+    switch (language) {
+      case AppLanguage.vi:
+        return 'Cờ Thế';
+      case AppLanguage.zhHans:
+        return '残局';
+      case AppLanguage.zhHant:
+        return '殘局';
+      case AppLanguage.ja:
+        return '詰将棋';
+      case AppLanguage.ko:
+        return '묘수풀이';
+      case AppLanguage.en:
+        return 'Puzzles';
     }
   }
 
@@ -45,8 +97,7 @@ class HomeMenuList extends StatelessWidget {
         children: [
           WoodenMenuBanner(
             title: _aiScannerTitle,
-            badgeText: '相',
-            badgeColor: const Color(0xFFB71C1C),
+            customBadge: const GeminiAiBadge(),
             trailingIcon: Icons.document_scanner_rounded,
             onTap: () {
               Navigator.push(
@@ -62,60 +113,42 @@ class HomeMenuList extends StatelessWidget {
             },
           ),
           WoodenMenuBanner(
-            title: strings.vsAiMode,
-            badgeText: '將',
-            badgeColor: const Color(0xFF1E1E1E),
-            trailingIcon: Icons.smart_toy_rounded,
+            title: _standardXiangqiTitle,
+            customBadge: const AncientGeneralBadge(),
+            trailingIcon: Icons.grid_on_rounded,
             onTap: () async {
               await NewGameDialog.show(
                 context,
-                state.copyWith(gameMode: GameMode.vsAi),
+                state.copyWith(isMysteryMode: false),
                 language: language,
+                forcedMysteryMode: false,
                 onStarted: onOpenGameScreen,
               );
             },
           ),
           WoodenMenuBanner(
-            title: strings.twoPlayersMode,
-            badgeText: '帥',
-            badgeColor: const Color(0xFFB71C1C),
-            trailingIcon: Icons.people_alt_rounded,
+            title: _mysteryXiangqiTitle,
+            customBadge: const FaceDownPieceBadge(),
+            trailingIcon: Icons.visibility_off_rounded,
             onTap: () async {
               await NewGameDialog.show(
                 context,
-                state.copyWith(gameMode: GameMode.twoPlayers),
+                state.copyWith(isMysteryMode: true),
                 language: language,
+                forcedMysteryMode: true,
                 onStarted: onOpenGameScreen,
               );
             },
           ),
           WoodenMenuBanner(
-            title: strings.endgamePuzzles,
-            badgeText: '砲',
-            badgeColor: const Color(0xFFB71C1C),
+            title: _endgamePuzzleTitle,
+            customBadge: const MiniPuzzleBoardBadge(),
             trailingIcon: Icons.extension_rounded,
             onTap: () {
               PuzzleDialog.show(
                 context,
                 language,
                 onPuzzleSelected: onOpenGameScreen,
-              );
-            },
-          ),
-          WoodenMenuBanner(
-            title: strings.customBoardEditor,
-            badgeText: '車',
-            badgeColor: const Color(0xFF1E1E1E),
-            trailingIcon: Icons.edit_note_rounded,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BoardEditorScreen(
-                    language: language,
-                    onPlayStarted: onOpenGameScreen,
-                  ),
-                ),
               );
             },
           ),

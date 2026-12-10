@@ -1,21 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden/wooden_colors.dart';
 
-/// Thẻ bài lớn ở Màn hình Sảnh Chính (Chơi Với Máy, Hai Người Chơi, Kho Cờ Thế...)
+/// Thẻ bài lớn ở Màn hình Sảnh Chính
 class WoodenMenuBanner extends StatelessWidget {
   final String title;
   final String badgeText;
   final Color badgeColor;
   final IconData trailingIcon;
   final VoidCallback onTap;
+  final Widget? customBadge;
 
   const WoodenMenuBanner({
     super.key,
     required this.title,
-    required this.badgeText,
-    required this.badgeColor,
+    this.badgeText = '',
+    this.badgeColor = const Color(0xFFB71C1C),
     required this.trailingIcon,
     required this.onTap,
+    this.customBadge,
   });
 
   @override
@@ -58,36 +60,39 @@ class WoodenMenuBanner extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Huy hiệu quân cờ tròn bên trái
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const RadialGradient(
-                    colors: [Color(0xFFFFF8E7), Color(0xFFD7B57E)],
-                  ),
-                  border: Border.all(color: badgeColor, width: 2.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black38,
-                      offset: Offset(0, 2),
-                      blurRadius: 3,
+              // Huy hiệu tròn bên trái
+              if (customBadge != null)
+                SizedBox(width: 48, height: 48, child: customBadge!)
+              else
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(
+                      colors: [Color(0xFFFFF8E7), Color(0xFFD7B57E)],
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    badgeText,
-                    style: TextStyle(
-                      color: badgeColor,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      fontFamily: 'serif',
+                    border: Border.all(color: badgeColor, width: 2.5),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black38,
+                        offset: Offset(0, 2),
+                        blurRadius: 3,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      badgeText,
+                      style: TextStyle(
+                        color: badgeColor,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'serif',
+                      ),
                     ),
                   ),
                 ),
-              ),
               const SizedBox(width: 12),
               // Dải mực tàu nền chữ tiêu đề
               Expanded(

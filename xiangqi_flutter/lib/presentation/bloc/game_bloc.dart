@@ -161,19 +161,34 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
   }
 
-  /// Đổi quân cờ đã lật sang loại quân mong muốn (dùng trong chế độ Cờ Úp)
-  /// Đổi quân cờ đã lật sang loại quân mong muốn (dùng trong chế độ Cờ Úp)
+  /// Đổi quân cờ đã lật sang loại quân mong muốn và đồng bộ lại túi quân úp
   void _onRevealedPieceChanged(RevealedPieceChanged e, GameEmitter emit) {
     if (!state.isMysteryMode || state.isAiThinking) return;
     final target = state.board[e.index];
     if (target == null ||
         target.isFaceDown ||
-        target.type == PieceType.general) {
+        target.type == PieceType.general ||
+        target.type == e.newType) {
       return;
     }
 
+    final oldType = target.type;
     final updatedBoard = [...state.board];
     updatedBoard[e.index] = target.copyWith(type: e.newType);
+
+    // Tìm một quân đang úp cùng phe đang chứa loại quân mới để hoán đổi loại quân cũ vào đó,
+    // đảm bảo tổng số lượng từng loại quân (2 Xe, 2 Pháo, 2 Mã...) không bao giờ bị thừa/thiếu.
+    for (int i = 0; i < updatedBoard.length; i++) {
+      if (i == e.index) continue;
+      final candidate = updatedBoard[i];
+      if (candidate != null &&
+          candidate.side == target.side &&
+          candidate.isFaceDown &&
+          candidate.type == e.newType) {
+        updatedBoard[i] = candidate.copyWith(type: oldType);
+        break;
+      }
+    }
 
     final updatedFen = FenHelper.boardToFen(updatedBoard, state.currentTurn);
     final updatedHistory = [...state.fenHistory];

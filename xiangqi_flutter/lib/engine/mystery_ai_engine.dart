@@ -21,11 +21,11 @@ class MysteryAiEngine {
     final rankIndex = AiDifficulty.values.indexOf(difficulty);
 
     final (maxDepth, timeBudgetMs, noiseRange) = switch (rankIndex) {
-      0 => (2, 250, 14.0), // Cấp 1: Dễ (2 nước + sai số nhẹ)
-      1 => (3, 500, 4.0), // Cấp 2: Trung bình (3 nước)
-      2 => (4, 1000, 1.0), // Cấp 3: Khá (4 nước)
-      3 => (5, 1800, 0.0), // Cấp 4: Cao thủ (5 nước, chuẩn xác)
-      _ => (6, 2800, 0.0), // Cấp 5: Đại sư / Gợi ý (6 nước tối đa)
+      0 => (2, 250, 14.0), // Cấp 1: Dễ
+      1 => (3, 500, 5.0), // Cấp 2: Trung bình
+      2 => (4, 1000, 1.5), // Cấp 3: Khá
+      3 => (5, 1800, 0.0), // Cấp 4: Cao thủ
+      _ => (6, 2800, 0.0), // Cấp 5: Kỳ vương / Gợi ý
     };
 
     return Isolate.run(
@@ -77,7 +77,6 @@ class _SearchWorker {
     final expectedHiddenVal = _calcExpectedHiddenValues(board);
     final nextSide = rootSide == Side.red ? Side.black : Side.red;
 
-    // Đánh dấu trước các nước đi gây lặp lại thế cờ trong lịch sử
     final repeatedMoves = <Move>{};
     for (final move in rootMoves) {
       final realAfterBoard = List<Piece?>.from(board);
@@ -131,7 +130,6 @@ class _SearchWorker {
 
         if (_isTimeout) break;
 
-        // Phạt nặng nếu nước đi lặp lại thế cờ cũ (chống chiếu đi chiếu lại vô tận)
         if (repeatedMoves.contains(move)) {
           final isCheckingEnemy = MoveValidator.isKingInCheck(
             nextBoard,
@@ -180,7 +178,6 @@ class _SearchWorker {
 
     final hash = _computeBoardHash(board, side);
     if (pathHashes.contains(hash)) {
-      // Tránh vòng lặp chiếu/đi lại trên cùng nhánh tìm kiếm
       return side == rootSide ? -8500.0 + ply : 8500.0 - ply;
     }
 
@@ -245,7 +242,6 @@ class _SearchWorker {
     return best;
   }
 
-  /// Tìm kiếm tĩnh: tính tiếp tất cả các chuỗi ăn quân để không bị lừa thí quân
   double _quiescence(
     List<Piece?> board,
     double alpha,
@@ -260,7 +256,7 @@ class _SearchWorker {
     }
 
     final standPat = _evaluate(board, side, hiddenValues);
-    if (qDepth >= 4) return standPat;
+    if (qDepth >= 6) return standPat;
     if (standPat >= beta) return beta;
     if (standPat > alpha) alpha = standPat;
 
@@ -299,6 +295,8 @@ class _SearchWorker {
   ) {
     double myScore = 0.0;
     double enemyScore = 0.0;
+    int myDefenders = 0;
+    int enemyDefenders = 0;
 
     for (int i = 0; i < BoardConstants.totalSquares; i++) {
       final p = board[i];
@@ -309,9 +307,18 @@ class _SearchWorker {
 
       double val;
       if (p.isFaceDown) {
-        val = hiddenValues[p.side] ?? 36.0;
+        val = (hiddenValues[p.side] ?? 36.0) + relRow * 0.6;
+      } else if (p.disguiseType == null && p.type != PieceType.general) {
+        val = (hiddenValues[p.side] ?? 36.0) + 2.5 + relRow * 0.8;
       } else {
         val = _revealedPiecePositionalValue(p.type, relRow, col);
+        if (p.type == PieceType.advisor || p.type == PieceType.elephant) {
+          if (p.side == side) {
+            myDefenders++;
+          } else {
+            enemyDefenders++;
+          }
+        }
       }
 
       if (p.side == side) {
@@ -321,28 +328,31 @@ class _SearchWorker {
       }
     }
 
+    if (myDefenders >= 2) myScore += 10.0;
+    if (enemyDefenders >= 2) enemyScore += 10.0;
+
     return myScore - enemyScore;
   }
 
   double _revealedPiecePositionalValue(PieceType type, int relRow, int col) {
     final centerDist = (col - 4).abs();
     return switch (type) {
-      PieceType.general => 10000.0 - centerDist * 2.0 - relRow * 2.0,
-      PieceType.chariot => 95.0 + relRow * 1.4 + (4 - centerDist) * 1.2,
+      PieceType.general => 10000.0 - centerDist * 3.0 - relRow * 3.0,
+      PieceType.chariot => 98.0 + relRow * 1.5 + (4 - centerDist) * 1.4,
       PieceType.cannon =>
-        50.0 + (4 - centerDist) * 1.8 + (relRow >= 4 ? 4.0 : 0.0),
-      PieceType.horse => 44.0 + relRow * 1.2 + (4 - centerDist) * 1.5,
-      PieceType.advisor => 28.0 + relRow * 1.5 + (4 - centerDist) * 1.0,
-      PieceType.elephant => 27.0 + relRow * 1.2 + (4 - centerDist) * 0.8,
+        52.0 + (4 - centerDist) * 2.2 + (relRow >= 4 ? 4.0 : 0.0),
+      PieceType.horse => 46.0 + relRow * 1.3 + (4 - centerDist) * 1.6,
+      PieceType.advisor => 30.0 + relRow * 1.2 + (4 - centerDist) * 1.2,
+      PieceType.elephant => 29.0 + relRow * 1.0 + (4 - centerDist) * 1.0,
       PieceType.soldier =>
         relRow >= 5
-            ? (26.0 + (relRow - 5) * 2.5 + (4 - centerDist) * 1.8)
+            ? (28.0 + (relRow - 5) * 2.8 + (4 - centerDist) * 2.0)
             : (14.0 + relRow * 0.8),
     };
   }
 
   Map<Side, double> _calcExpectedHiddenValues(List<Piece?> board) {
-    const double initialPoolTotal = 563.0;
+    const double initialPoolTotal = 580.0;
     const int initialHiddenCount = 15;
 
     final result = <Side, double>{};
@@ -358,11 +368,11 @@ class _SearchWorker {
         } else {
           revealedCount++;
           revealedSum += switch (p.type) {
-            PieceType.chariot => 95.0,
-            PieceType.cannon => 50.0,
-            PieceType.horse => 44.0,
-            PieceType.advisor => 28.0,
-            PieceType.elephant => 27.0,
+            PieceType.chariot => 98.0,
+            PieceType.cannon => 52.0,
+            PieceType.horse => 46.0,
+            PieceType.advisor => 30.0,
+            PieceType.elephant => 29.0,
             PieceType.soldier => 15.0,
             PieceType.general => 0.0,
           };
@@ -371,8 +381,8 @@ class _SearchWorker {
 
       final remainingCount = max(1, initialHiddenCount - revealedCount);
       final remainingTotal = max(120.0, initialPoolTotal - revealedSum);
-      final avg = (remainingTotal / remainingCount).clamp(22.0, 62.0);
-      result[s] = stillHiddenCount > 0 ? avg : 35.0;
+      final avg = (remainingTotal / remainingCount).clamp(24.0, 64.0);
+      result[s] = stillHiddenCount > 0 ? avg : 36.0;
     }
     return result;
   }
@@ -390,12 +400,12 @@ class _SearchWorker {
           ? (hiddenValues[target.side] ?? 36.0)
           : _revealedPiecePositionalValue(target.type, 5, 4);
       final attackerVal = moving.isFaceDown
-          ? 36.0
+          ? (hiddenValues[moving.side] ?? 36.0)
           : _revealedPiecePositionalValue(moving.type, 5, 4);
       score += 1000.0 + victimVal * 10.0 - attackerVal;
     }
     if (moving.isFaceDown) {
-      score += 35.0;
+      score += 45.0;
     }
     return score;
   }
@@ -403,9 +413,16 @@ class _SearchWorker {
   List<Piece?> _applySimMove(List<Piece?> board, Move move) {
     final next = List<Piece?>.from(board);
     final moving = next[move.from]!;
-    next[move.to] = moving.isFaceDown
-        ? moving.copyWith(isFaceDown: false, type: PieceType.horse)
-        : moving;
+    if (moving.isFaceDown) {
+      next[move.to] = Piece(
+        side: moving.side,
+        type: PieceType.soldier,
+        isFaceDown: false,
+        disguiseType: null,
+      );
+    } else {
+      next[move.to] = moving;
+    }
     next[move.from] = null;
     return next;
   }
@@ -432,7 +449,14 @@ class _SearchWorker {
       for (final to in pseudo) {
         if (capturesOnly && board[to] == null) continue;
         final next = List<Piece?>.from(board);
-        next[to] = p;
+        next[to] = p.isFaceDown
+            ? Piece(
+                side: p.side,
+                type: PieceType.soldier,
+                isFaceDown: false,
+                disguiseType: null,
+              )
+            : p;
         next[from] = null;
         if (!MoveValidator.isKingInCheck(next, side)) {
           moves.add(Move(from: from, to: to));
@@ -447,8 +471,15 @@ class _SearchWorker {
     for (int i = 0; i < BoardConstants.totalSquares; i++) {
       final p = board[i];
       if (p == null) continue;
-      final code =
-          (p.side.index + 1) * 100 + (p.isFaceDown ? 50 : p.type.index + 1);
+      final int stateCode;
+      if (p.isFaceDown) {
+        stateCode = 50 + (p.disguiseType?.index ?? 0);
+      } else if (p.disguiseType == null && p.type != PieceType.general) {
+        stateCode = 80;
+      } else {
+        stateCode = p.type.index + 1;
+      }
+      final code = (p.side.index + 1) * 100 + stateCode;
       h = (h * 37 + i * 13 + code) & 0x7FFFFFFF;
     }
     return h;

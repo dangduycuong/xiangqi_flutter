@@ -5,6 +5,10 @@ import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
 class AboutGameDialog extends StatelessWidget {
   final AppLanguage language;
+  static const String _repoOwner = 'dangduycuong';
+  static const String _repoName = 'xiangqi_flutter';
+  static String get _fullRepoUrl =>
+      ['https://github.com', _repoOwner, _repoName].join('/');
 
   const AboutGameDialog({super.key, required this.language});
 
@@ -16,7 +20,7 @@ class AboutGameDialog extends StatelessWidget {
   }
 
   Future<void> _openGithubRepo() async {
-    final uri = Uri.parse('https://github.com');
+    final uri = Uri.parse(_fullRepoUrl);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -123,7 +127,7 @@ class AboutGameDialog extends StatelessWidget {
                 InkWell(
                   onTap: _openGithubRepo,
                   borderRadius: BorderRadius.circular(8),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -137,7 +141,7 @@ class AboutGameDialog extends StatelessWidget {
                         SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'https://github.com',
+                            _fullRepoUrl,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: WoodenColors.crimson,

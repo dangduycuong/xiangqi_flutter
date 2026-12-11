@@ -38,24 +38,30 @@ class WoodenCircleButton extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: isHighlighted
                   ? [
-                      highlightColor ?? const Color(0xFF43A047),
-                      const Color(0xFF1B5E20),
+                      highlightColor ?? const Color(0xFF5D371B),
+                      const Color(0xFF3A200E),
                     ]
                   : const [WoodenColors.woodLight, WoodenColors.woodMid],
             ),
             border: Border.all(
               color: isHighlighted
-                  ? Colors.amberAccent
+                  ? const Color(0xFFFFD54F)
                   : WoodenColors.goldBorder,
-              width: 2.2,
+              width: isHighlighted ? 2.4 : 2.2,
             ),
-            boxShadow: const [
-              BoxShadow(
+            boxShadow: [
+              if (isHighlighted)
+                BoxShadow(
+                  color: const Color(0xFFFFD54F).withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              const BoxShadow(
                 color: Color(0xFF261409),
                 offset: Offset(0, 3),
                 blurRadius: 2,
               ),
-              BoxShadow(
+              const BoxShadow(
                 color: Colors.black38,
                 offset: Offset(0, 5),
                 blurRadius: 6,
@@ -67,13 +73,17 @@ class WoodenCircleButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: WoodenColors.woodDark.withValues(alpha: 0.55),
+                color: isHighlighted
+                    ? const Color(0xFFFFD54F).withValues(alpha: 0.45)
+                    : WoodenColors.woodDark.withValues(alpha: 0.55),
                 width: 1.2,
               ),
             ),
             child: Icon(
               icon,
-              color: isHighlighted ? Colors.white : WoodenColors.textDarkBrown,
+              color: isHighlighted
+                  ? WoodenColors.textGoldCream
+                  : WoodenColors.textDarkBrown,
               size: size * 0.48,
             ),
           ),

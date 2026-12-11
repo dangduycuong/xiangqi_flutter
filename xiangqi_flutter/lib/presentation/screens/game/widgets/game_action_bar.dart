@@ -59,11 +59,13 @@ class GameActionBar extends StatelessWidget {
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: onPressed != null
-                      ? WoodenColors.textGoldCream
-                      : Colors.white38,
+                  color: onPressed == null
+                      ? Colors.white38
+                      : (isHighlighted
+                            ? const Color(0xFFFFD54F)
+                            : WoodenColors.textGoldCream),
                   fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: isHighlighted ? FontWeight.w900 : FontWeight.w700,
                 ),
               ),
             ),

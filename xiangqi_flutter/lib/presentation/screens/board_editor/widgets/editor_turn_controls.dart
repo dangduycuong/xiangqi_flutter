@@ -25,23 +25,27 @@ class EditorTurnControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 6,
+      child: Row(
         children: [
-          _buildTurnButton(
-            label: strings.redSide,
-            side: Side.red,
-            badgeColor: const Color(0xFFB71C1C),
+          Expanded(
+            flex: 10,
+            child: _buildTurnButton(
+              label: strings.redSide,
+              side: Side.red,
+              badgeColor: WoodenColors.crimson,
+            ),
           ),
-          _buildTurnButton(
-            label: strings.blackSide,
-            side: Side.black,
-            badgeColor: const Color(0xFF1E1E1E),
+          const SizedBox(width: 6),
+          Expanded(
+            flex: 10,
+            child: _buildTurnButton(
+              label: strings.blackSide,
+              side: Side.black,
+              badgeColor: const Color(0xFF1E1E1E),
+            ),
           ),
-          _buildMoveLimitSelector(),
+          const SizedBox(width: 6),
+          Expanded(flex: 12, child: _buildMoveLimitSelector()),
         ],
       ),
     );
@@ -56,7 +60,8 @@ class EditorTurnControls extends StatelessWidget {
     return GestureDetector(
       onTap: () => onTurnChanged(side),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           gradient: selected
@@ -69,31 +74,34 @@ class EditorTurnControls extends StatelessWidget {
             color: selected
                 ? Colors.amberAccent
                 : WoodenColors.goldBorder.withValues(alpha: 0.4),
-            width: selected ? 2.0 : 1.0,
+            width: selected ? 1.8 : 1.0,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              selected
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              size: 16,
-              color: selected ? badgeColor : Colors.white54,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected
-                    ? WoodenColors.textDarkBrown
-                    : const Color(0xFFFFECB3),
-                fontWeight: FontWeight.w900,
-                fontSize: 13,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 15,
+                color: selected ? badgeColor : Colors.white54,
               ),
-            ),
-          ],
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected
+                      ? WoodenColors.textDarkBrown
+                      : WoodenColors.textGoldCream,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -110,7 +118,8 @@ class EditorTurnControls extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         color: maxMoves != null ? const Color(0xFF5D3A1A) : Colors.black38,
@@ -121,53 +130,56 @@ class EditorTurnControls extends StatelessWidget {
           width: maxMoves != null ? 1.8 : 1.0,
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (maxMoves != null)
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (maxMoves != null)
+              GestureDetector(
+                onTap: () {
+                  if (maxMoves! <= 1) {
+                    onMaxMovesChanged(null);
+                  } else {
+                    onMaxMovesChanged(maxMoves! - 1);
+                  }
+                },
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 3),
+                  child: Icon(
+                    Icons.remove_circle_outline_rounded,
+                    size: 17,
+                    color: WoodenColors.textGoldCream,
+                  ),
+                ),
+              ),
             GestureDetector(
-              onTap: () {
-                if (maxMoves! <= 1) {
-                  onMaxMovesChanged(null);
-                } else {
-                  onMaxMovesChanged(maxMoves! - 1);
-                }
-              },
+              onTap: () => onMaxMovesChanged(maxMoves == null ? 5 : null),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text(
+                  limitLabel,
+                  style: const TextStyle(
+                    color: WoodenColors.textGoldCream,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ),
+            GestureDetector(
+              onTap: () => onMaxMovesChanged((maxMoves ?? 0) + 1),
               child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
+                padding: EdgeInsets.symmetric(horizontal: 3),
                 child: Icon(
-                  Icons.remove_circle_outline_rounded,
-                  size: 18,
-                  color: Color(0xFFFFECB3),
+                  Icons.add_circle_outline_rounded,
+                  size: 17,
+                  color: WoodenColors.textGoldCream,
                 ),
               ),
             ),
-          GestureDetector(
-            onTap: () => onMaxMovesChanged(maxMoves == null ? 5 : null),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                limitLabel,
-                style: const TextStyle(
-                  color: Color(0xFFFFECB3),
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12.5,
-                ),
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () => onMaxMovesChanged((maxMoves ?? 0) + 1),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Icon(
-                Icons.add_circle_outline_rounded,
-                size: 18,
-                color: Color(0xFFFFECB3),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

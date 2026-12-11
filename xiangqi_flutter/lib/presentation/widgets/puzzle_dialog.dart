@@ -135,9 +135,9 @@ class _PuzzleDialogState extends State<PuzzleDialog> {
                       shrinkWrap: true,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            childAspectRatio: 0.78,
-                            crossAxisSpacing: 8,
+                            crossAxisCount: 2,
+                            childAspectRatio: 1.15,
+                            crossAxisSpacing: 10,
                             mainAxisSpacing: 10,
                           ),
                       itemCount: displayedPuzzles.length,

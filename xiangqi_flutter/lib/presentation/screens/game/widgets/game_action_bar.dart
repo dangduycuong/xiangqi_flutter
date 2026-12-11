@@ -38,25 +38,38 @@ class GameActionBar extends StatelessWidget {
     required VoidCallback? onPressed,
     bool isHighlighted = false,
   }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        WoodenCircleButton(
-          icon: icon,
-          size: 44,
-          isHighlighted: isHighlighted,
-          onPressed: onPressed,
-        ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: TextStyle(
-            color: onPressed != null ? const Color(0xFFFFECB3) : Colors.white38,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
+    return SizedBox(
+      width: 56,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WoodenCircleButton(
+            icon: icon,
+            size: 44,
+            isHighlighted: isHighlighted,
+            onPressed: onPressed,
           ),
-        ),
-      ],
+          const SizedBox(height: 3),
+          SizedBox(
+            height: 14,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: onPressed != null
+                      ? WoodenColors.textGoldCream
+                      : Colors.white38,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -104,9 +117,9 @@ class GameActionBar extends StatelessWidget {
         state.status != GameStatus.blackWon;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
       child: Wrap(
-        spacing: 14,
+        spacing: 6,
         runSpacing: 8,
         alignment: WrapAlignment.center,
         children: [

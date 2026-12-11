@@ -23,38 +23,41 @@ class EditorTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Row(
         children: [
           WoodenCircleButton(
             icon: Icons.arrow_back_ios_new_rounded,
-            size: 42,
+            size: 40,
             onPressed: onBack,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              strings.customBoardEditor,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFFFFECB3),
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                fontFamily: 'serif',
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                strings.customBoardEditor,
+                style: const TextStyle(
+                  color: WoodenColors.textGoldCream,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  fontFamily: 'serif',
+                ),
               ),
             ),
           ),
+          const SizedBox(width: 6),
           if (isScanning)
             const SizedBox(
               key: ValueKey('scanning_loader'),
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               child: Padding(
-                padding: EdgeInsets.all(10),
+                padding: EdgeInsets.all(9),
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Color(0xFFFFECB3),
+                  color: WoodenColors.textGoldCream,
                 ),
               ),
             )
@@ -63,21 +66,21 @@ class EditorTopBar extends StatelessWidget {
               key: const ValueKey('scan_button'),
               icon: Icons.document_scanner_rounded,
               tooltip: 'Quét từ ảnh',
-              size: 42,
+              size: 40,
               onPressed: onScanBoard,
             ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           WoodenCircleButton(
             icon: Icons.delete_sweep_rounded,
             tooltip: strings.clearBoard,
-            size: 42,
+            size: 40,
             onPressed: onClearBoard,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           WoodenCircleButton(
             icon: Icons.grid_on_rounded,
             tooltip: strings.resetBoard,
-            size: 42,
+            size: 40,
             onPressed: onResetBoard,
           ),
         ],

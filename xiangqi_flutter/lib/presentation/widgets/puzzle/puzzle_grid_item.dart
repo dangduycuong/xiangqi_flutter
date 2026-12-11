@@ -35,92 +35,107 @@ class PuzzleGridItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [WoodenColors.woodLight, WoodenColors.woodMid],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: WoodenColors.panelCream.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: WoodenColors.woodMid.withValues(alpha: 0.45),
+            width: 1.2,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [WoodenColors.woodLight, WoodenColors.woodMid],
+                ),
+                border: Border.all(color: WoodenColors.woodDark, width: 1.8),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    offset: Offset(0, 2),
+                    blurRadius: 3,
+                  ),
+                ],
               ),
-              border: Border.all(color: WoodenColors.woodDark, width: 2),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black26,
-                  offset: Offset(0, 3),
-                  blurRadius: 3,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.star_rounded,
-                  color: Color(0xFF4A2508),
-                  size: 20,
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 1,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.star_rounded,
+                    color: WoodenColors.textDarkBrown,
+                    size: 17,
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF3E1F08),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    '${index + 1}',
-                    style: const TextStyle(
-                      color: Color(0xFFFFECB3),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 0.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: WoodenColors.woodDeepBottom,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '${index + 1}',
+                      style: const TextStyle(
+                        color: WoodenColors.textGoldCream,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            puzzle.title(language),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: WoodenColors.textDarkBrown,
-              fontWeight: FontWeight.w900,
-              fontSize: 12,
-            ),
-          ),
-          if (puzzle.maxMoves != null) ...[
-            const SizedBox(height: 2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: const Color(0xFF8E1C1C).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: const Color(0xFF8E1C1C).withValues(alpha: 0.5),
-                  width: 0.8,
-                ),
-              ),
-              child: Text(
-                _formatMoveLimitBadge(language, puzzle.maxMoves!),
-                style: const TextStyle(
-                  color: Color(0xFF8E1C1C),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
+                ],
               ),
             ),
+            const SizedBox(height: 5),
+            Text(
+              puzzle.title(language),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: WoodenColors.textDarkBrown,
+                fontWeight: FontWeight.w900,
+                fontSize: 12.5,
+                height: 1.2,
+              ),
+            ),
+            if (puzzle.maxMoves != null) ...[
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 1.5,
+                ),
+                decoration: BoxDecoration(
+                  color: WoodenColors.crimson.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: WoodenColors.crimson.withValues(alpha: 0.5),
+                    width: 0.8,
+                  ),
+                ),
+                child: Text(
+                  _formatMoveLimitBadge(language, puzzle.maxMoves!),
+                  style: const TextStyle(
+                    color: WoodenColors.crimson,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

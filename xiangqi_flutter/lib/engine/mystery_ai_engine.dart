@@ -135,7 +135,7 @@ class _SearchWorker {
             nextBoard,
             nextSide,
           );
-          score -= isCheckingEnemy ? 9000.0 : 4500.0;
+          score -= isCheckingEnemy ? 600.0 : 350.0;
         }
 
         if (noiseRange > 0 && depth == maxDepth) {
@@ -155,7 +155,7 @@ class _SearchWorker {
       if (currentBest != null) {
         bestMove = currentBest;
       }
-      if (bestScore > 8000.0) break;
+      if (bestScore > 40000.0) break;
     }
 
     return bestMove;
@@ -178,7 +178,7 @@ class _SearchWorker {
 
     final hash = _computeBoardHash(board, side);
     if (pathHashes.contains(hash)) {
-      return side == rootSide ? -8500.0 + ply : 8500.0 - ply;
+      return side == rootSide ? -500.0 + ply : 500.0 - ply;
     }
 
     final ttHit = _tt[hash];
@@ -195,7 +195,7 @@ class _SearchWorker {
 
     final moves = _generateLegalMoves(board, side);
     if (moves.isEmpty) {
-      return -9500.0 + ply;
+      return -50000.0 + ply;
     }
 
     moves.sort(
@@ -255,13 +255,43 @@ class _SearchWorker {
       return 0.0;
     }
 
+    final inCheck = MoveValidator.isKingInCheck(board, side);
+
+    if (inCheck && qDepth < 2) {
+      final evasions = _generateLegalMoves(board, side);
+      if (evasions.isEmpty) {
+        return -50000.0 + qDepth;
+      }
+      final nextSide = side == Side.red ? Side.black : Side.red;
+      for (final move in evasions) {
+        final nextBoard = _applySimMove(board, move);
+        final score = -_quiescence(
+          nextBoard,
+          -beta,
+          -alpha,
+          nextSide,
+          hiddenValues,
+          qDepth + 1,
+        );
+        if (_isTimeout) return 0.0;
+        if (score >= beta) return beta;
+        if (score > alpha) alpha = score;
+      }
+      return alpha;
+    }
+
     final standPat = _evaluate(board, side, hiddenValues);
     if (qDepth >= 6) return standPat;
     if (standPat >= beta) return beta;
     if (standPat > alpha) alpha = standPat;
 
-    final captureMoves = _generateLegalMoves(board, side, capturesOnly: true);
-    captureMoves.sort(
+    final tacticalMoves = _generateLegalMoves(
+      board,
+      side,
+      capturesOnly: true,
+      includeChecks: qDepth == 0,
+    );
+    tacticalMoves.sort(
       (a, b) => _moveOrderScore(
         board,
         b,
@@ -270,7 +300,7 @@ class _SearchWorker {
     );
 
     final nextSide = side == Side.red ? Side.black : Side.red;
-    for (final move in captureMoves) {
+    for (final move in tacticalMoves) {
       final nextBoard = _applySimMove(board, move);
       final score = -_quiescence(
         nextBoard,
@@ -431,8 +461,11 @@ class _SearchWorker {
     List<Piece?> board,
     Side side, {
     bool capturesOnly = false,
+    bool includeChecks = false,
   }) {
     final moves = <Move>[];
+    final enemySide = side == Side.red ? Side.black : Side.red;
+
     for (int from = 0; from < BoardConstants.totalSquares; from++) {
       final p = board[from];
       if (p == null || p.side != side) continue;
@@ -447,7 +480,9 @@ class _SearchWorker {
       );
 
       for (final to in pseudo) {
-        if (capturesOnly && board[to] == null) continue;
+        final isCapture = board[to] != null;
+        if (capturesOnly && !isCapture && !includeChecks) continue;
+
         final next = List<Piece?>.from(board);
         next[to] = p.isFaceDown
             ? Piece(
@@ -458,9 +493,14 @@ class _SearchWorker {
               )
             : p;
         next[from] = null;
-        if (!MoveValidator.isKingInCheck(next, side)) {
-          moves.add(Move(from: from, to: to));
+
+        if (MoveValidator.isKingInCheck(next, side)) continue;
+
+        if (capturesOnly && !isCapture && includeChecks) {
+          if (!MoveValidator.isKingInCheck(next, enemySide)) continue;
         }
+
+        moves.add(Move(from: from, to: to));
       }
     }
     return moves;

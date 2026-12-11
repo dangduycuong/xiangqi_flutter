@@ -53,142 +53,111 @@ class EditorPiecePalette extends StatelessWidget {
           BoxShadow(color: Colors.black45, blurRadius: 8, offset: Offset(0, 4)),
         ],
       ),
-      child: Column(
-        children: [
-          _buildPaletteRow(_redPalette),
-          const SizedBox(height: 6),
-          _buildPaletteRow(_blackPalette, includeEraser: true),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemSize = ((constraints.maxWidth - 28) / 8).clamp(30.0, 40.0);
+          return Column(
             children: [
-              WoodenActionButton(
-                icon: Icons.bookmark_add_rounded,
-                label: strings.savePuzzle,
-                variant: WoodenButtonVariant.secondary,
-                fontSize: 13.5,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 9,
-                ),
-                onTap: onSaveTap,
+              _buildPaletteRow(_redPalette, itemSize: itemSize),
+              const SizedBox(height: 6),
+              _buildPaletteRow(
+                _blackPalette,
+                itemSize: itemSize,
+                includeEraser: true,
               ),
-              WoodenActionButton(
-                icon: Icons.play_arrow_rounded,
-                label: strings.playNow,
-                variant: WoodenButtonVariant.primary,
-                fontSize: 13.5,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 9,
-                ),
-                onTap: onPlayTap,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPaletteRow(List<Piece> pieces, {bool includeEraser = false}) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ...pieces.map((p) {
-            final isSelected =
-                selectedBrush != null &&
-                selectedBrush!.side == p.side &&
-                selectedBrush!.type == p.type;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: GestureDetector(
-                onTap: () => onBrushSelected(p),
-                child: PieceWidget(piece: p, isSelected: isSelected, size: 38),
-              ),
-            );
-          }),
-          if (includeEraser)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: GestureDetector(
-                onTap: () => onBrushSelected(null),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selectedBrush == null
-                        ? const Color(0xFFB71C1C)
-                        : WoodenColors.woodDark.withValues(alpha: 0.25),
-                    border: Border.all(
-                      color: selectedBrush == null
-                          ? Colors.amberAccent
-                          : WoodenColors.woodDark,
-                      width: 2,
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: WoodenActionButton(
+                      icon: Icons.bookmark_add_rounded,
+                      label: strings.savePuzzle,
+                      variant: WoodenButtonVariant.secondary,
+                      expand: true,
+                      fontSize: 13.5,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
+                      onTap: onSaveTap,
                     ),
                   ),
-                  child: Icon(
-                    Icons.cleaning_services_rounded,
-                    color: selectedBrush == null
-                        ? Colors.white
-                        : WoodenColors.textDarkBrown,
-                    size: 18,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: WoodenActionButton(
+                      icon: Icons.play_arrow_rounded,
+                      label: strings.playNow,
+                      variant: WoodenButtonVariant.primary,
+                      expand: true,
+                      fontSize: 13.5,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
+                      onTap: onPlayTap,
+                    ),
                   ),
-                ),
+                ],
               ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildWoodenActionBtn({
-    required IconData icon,
-    required String label,
-    required List<Color> colors,
-    required Color textColor,
-    Color borderColor = WoodenColors.woodDark,
-    required VoidCallback onTap,
+  Widget _buildPaletteRow(
+    List<Piece> pieces, {
+    required double itemSize,
+    bool includeEraser = false,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: colors,
-          ),
-          border: Border.all(color: borderColor, width: 1.8),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              offset: Offset(0, 3),
-              blurRadius: 4,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        ...pieces.map((p) {
+          final isSelected =
+              selectedBrush != null &&
+              selectedBrush!.side == p.side &&
+              selectedBrush!.type == p.type;
+          return GestureDetector(
+            onTap: () => onBrushSelected(p),
+            child: PieceWidget(
+              piece: p,
+              isSelected: isSelected,
+              size: itemSize,
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: textColor, size: 19),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: textColor,
-                fontWeight: FontWeight.w900,
-                fontSize: 13.5,
+          );
+        }),
+        if (includeEraser)
+          GestureDetector(
+            onTap: () => onBrushSelected(null),
+            child: Container(
+              width: itemSize,
+              height: itemSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selectedBrush == null
+                    ? WoodenColors.crimson
+                    : WoodenColors.woodDark.withValues(alpha: 0.25),
+                border: Border.all(
+                  color: selectedBrush == null
+                      ? Colors.amberAccent
+                      : WoodenColors.woodDark,
+                  width: 2,
+                ),
+              ),
+              child: Icon(
+                Icons.cleaning_services_rounded,
+                color: selectedBrush == null
+                    ? Colors.white
+                    : WoodenColors.textDarkBrown,
+                size: itemSize * 0.48,
               ),
             ),
-          ],
-        ),
-      ),
+          )
+        else
+          SizedBox(width: itemSize, height: itemSize),
+      ],
     );
   }
 }

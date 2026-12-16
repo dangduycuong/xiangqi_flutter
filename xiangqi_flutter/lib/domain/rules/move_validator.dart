@@ -5,7 +5,8 @@ import 'package:xiangqi_flutter/domain/rules/piece_movement_rules.dart';
 class MoveValidator {
   static bool _canMoveFullBoard(Piece piece, int index) {
     if (piece.isFaceDown || piece.type == PieceType.general) return false;
-    return true;
+    // Chỉ cho phép Sĩ/Tượng đi toàn bàn cờ trong chế độ Cờ Úp (quân có disguiseType != null)
+    return piece.disguiseType != null;
   }
 
   /// Lấy tất cả các ô đích hợp lệ (0..89) cho quân cờ tại [fromIndex].

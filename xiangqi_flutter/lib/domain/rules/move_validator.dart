@@ -3,6 +3,11 @@ import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/piece_movement_rules.dart';
 
 class MoveValidator {
+  static bool _canMoveFullBoard(Piece piece, int index) {
+    if (piece.isFaceDown || piece.type == PieceType.general) return false;
+    return true;
+  }
+
   /// Lấy tất cả các ô đích hợp lệ (0..89) cho quân cờ tại [fromIndex].
   static List<int> getValidMoves(List<Piece?> board, int fromIndex) {
     final piece = board[fromIndex];
@@ -12,14 +17,12 @@ class MoveValidator {
       side: piece.side,
       type: piece.effectiveMovementType,
     );
-    final isRevealedMysteryPiece =
-        !piece.isFaceDown && piece.disguiseType != null;
 
     final pseudoMoves = PieceMovementRules.getPseudoLegalMoves(
       board,
       fromIndex,
       movementPiece,
-      allowFullBoardAdvisorElephant: isRevealedMysteryPiece,
+      allowFullBoardAdvisorElephant: _canMoveFullBoard(piece, fromIndex),
     );
     final validMoves = <int>[];
 
@@ -43,7 +46,7 @@ class MoveValidator {
 
     for (int i = 0; i < BoardConstants.totalSquares; i++) {
       final p = board[i];
-      if (p != null && p.type == PieceType.general) {
+      if (p != null && p.type == PieceType.general && p.disguiseType == null) {
         if (p.side == side) {
           myKingIndex = i;
         } else {
@@ -66,13 +69,12 @@ class MoveValidator {
           side: p.side,
           type: p.effectiveMovementType,
         );
-        final isRevealedMysteryPiece = !p.isFaceDown && p.disguiseType != null;
 
         final enemyMoves = PieceMovementRules.getPseudoLegalMoves(
           board,
           i,
           movementPiece,
-          allowFullBoardAdvisorElephant: isRevealedMysteryPiece,
+          allowFullBoardAdvisorElephant: _canMoveFullBoard(p, i),
         );
         if (enemyMoves.contains(myKingIndex)) {
           return true;

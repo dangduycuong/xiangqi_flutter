@@ -32,6 +32,7 @@ class GameAiCoordinator {
         }
         return afterAiState.copyWith(isAiThinking: false);
       }
+
       onGameEnded();
       return currentState.copyWith(
         isAiThinking: false,

@@ -18,6 +18,7 @@ typedef GameEmitter = Emitter<GameState>;
 class GameBloc extends Bloc<GameEvent, GameState> {
   final XiangqiEngine _engine;
   Timer? _clockTimer;
+  bool _userChangedDifficulty = false;
 
   GameBloc({required this._engine}) : super(GameState.initial()) {
     on<GameStarted>(_onGameStarted);
@@ -42,13 +43,16 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
   Future<void> _loadSavedDifficulty() async {
     final saved = await GameSettingsStorage.load();
-    if (saved.difficulty != null) add(DifficultyChanged(saved.difficulty!));
+    if (!_userChangedDifficulty && saved.difficulty != null) {
+      add(DifficultyChanged(saved.difficulty!));
+    }
   }
 
   Future<void> _onDifficultyChanged(
     DifficultyChanged e,
     GameEmitter emit,
   ) async {
+    _userChangedDifficulty = true;
     emit(state.copyWith(difficulty: e.difficulty));
     await GameSettingsStorage.saveDifficulty(e.difficulty);
   }
@@ -73,7 +77,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         isPlayerFirst: true,
         fenHistory: [fen],
         difficulty: state.difficulty,
-        isBoardFlipped: turn == Side.black,
+        isBoardFlipped: false,
         status: MoveValidator.isKingInCheck(board, turn)
             ? GameStatus.check
             : GameStatus.playing,
@@ -124,13 +128,18 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     final side = e.playerSide ?? state.playerSide;
     final first = e.isPlayerFirst ?? state.isPlayerFirst;
     final limit = e.timeLimit ?? state.timeLimit;
+    final chosenDiff = e.difficulty ?? state.difficulty;
+    if (e.difficulty != null) {
+      _userChangedDifficulty = true;
+      await GameSettingsStorage.saveDifficulty(e.difficulty!);
+    }
     final initialState = GameState.initial(
       gameMode: mode,
       isMysteryMode: isMystery,
-      difficulty: e.difficulty ?? state.difficulty,
+      difficulty: chosenDiff,
       playerSide: side,
       isPlayerFirst: first,
-      isBoardFlipped: mode == GameMode.vsAi ? (side == Side.black) : false,
+      isBoardFlipped: false,
       timeLimit: limit,
     );
     emit(initialState);
@@ -151,7 +160,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       difficulty: state.difficulty,
       playerSide: e.playerSide,
       isPlayerFirst: e.playerSide == Side.red,
-      isBoardFlipped: e.playerSide == Side.black,
+      isBoardFlipped: false,
       timeLimit: state.timeLimit,
     );
     emit(initialState);

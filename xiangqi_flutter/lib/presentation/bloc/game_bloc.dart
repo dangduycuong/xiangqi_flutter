@@ -205,8 +205,19 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
 
     final updatedFen = FenHelper.boardToFen(updatedBoard, state.currentTurn);
-    final updatedHistory = [updatedFen];
-    final updatedBoards = [updatedBoard];
+    final updatedHistory = [...state.fenHistory];
+    if (updatedHistory.isNotEmpty) {
+      updatedHistory[updatedHistory.length - 1] = updatedFen;
+    } else {
+      updatedHistory.add(updatedFen);
+    }
+
+    final updatedBoards = [...state.boardHistory];
+    if (updatedBoards.isNotEmpty) {
+      updatedBoards[updatedBoards.length - 1] = updatedBoard;
+    } else {
+      updatedBoards.add(updatedBoard);
+    }
 
     GameStatus nextStatus = GameStatus.playing;
     if (MoveValidator.isCheckmate(updatedBoard, state.currentTurn)) {

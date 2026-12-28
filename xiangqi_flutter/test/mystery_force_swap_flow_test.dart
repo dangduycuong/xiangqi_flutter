@@ -82,7 +82,7 @@ void main() {
 
     expect(bloc.state.board[36]?.type, PieceType.chariot);
     expect(bloc.state.isForcingAiMove, isTrue);
-    expect(bloc.state.fenHistory.length, 1);
+    expect(bloc.state.fenHistory.length, greaterThanOrEqualTo(3));
 
     // 5. Bấm Hủy ép: tắt isForcingAiMove, bàn cờ giữ nguyên Xe mới đổi
     bloc.add(const ForceAiMoveToggled());

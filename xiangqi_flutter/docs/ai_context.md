@@ -19,3 +19,9 @@
 - **Luồng Ép nước -> Đổi quân -> Hủy ép (`lib/presentation/bloc/game_bloc.dart`, `game_action_bar.dart`):** Giữ trạng thái `isForcingAiMove` sau khi đi thay AI để người dùng đổi quân; mở khóa nút Hủy ép (`state.isForcingAiMove || state.fenHistory.length >= 2`); cập nhật trạng thái chiếu/chiếu bí ngay khi đổi quân; reset `fenHistory` về thế cờ mới và gọi `JieqiCppEngine.clearCache()`.
 - **Nâng cấp Engine C++ Cờ Úp (`native/jieqi/`):** Tối ưu bản đồ khống chế 1 lượt (nhận diện Sĩ/Tượng xuất cung toàn bàn cờ), bảo vệ Xe/Pháo/Mã úp ở khai cuộc, tăng phòng thủ Tướng tàn cuộc, chống lệch túi quân úp (`>= 285` điểm), tìm kiếm nước đỡ chiếu trong `quiescence` và hỗ trợ di chuyển quân vừa mở trong cây tìm kiếm.
 - **Kiểm thử tự động:** Bổ sung `test/mystery_force_swap_flow_test.dart` (`flutter test` & `flutter analyze` đạt 100%).
+
+## Cập nhật Engine Cờ Úp (Fairy-Stockfish `jieqi`)
+- **Engine C++:** Thay thế lõi Cờ Úp tự viết bằng **Fairy-Stockfish** (`native/fairy_stockfish`, variant `jieqi`) qua cầu nối `native/jieqi_bridge.cpp`.
+- **iOS (`arm64`):** Đóng gói độc lập thành `ios/Runner/Frameworks/jieqi_engine.framework` (tách biệt namespace với Pikafish, cấp `8MB` stack cho thread engine, nhúng và codesign tự động trong Xcode Build Phases).
+- **Android:** Biên dịch thư viện động độc lập `libjieqi_engine.so` qua `native/CMakeLists.txt`.
+- **Tọa độ UCI:** Chuẩn hóa bộ giải mã nước đi hàng `1..10` (`10 - rank`) trong `lib/engine/jieqi_cpp_engine.dart` khớp 100% với bàn cờ 9×10 của Fairy-Stockfish.

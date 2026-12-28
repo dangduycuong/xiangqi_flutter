@@ -2,6 +2,19 @@ import 'package:xiangqi_flutter/core/constants/board_constants.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 
 class JieqiFenConverter {
+  static String _hiddenChar(Piece piece) {
+    final char = switch (piece.effectiveMovementType) {
+      PieceType.soldier => 'u',
+      PieceType.horse => 'v',
+      PieceType.elephant => 'w',
+      PieceType.advisor => 'x',
+      PieceType.chariot => 'y',
+      PieceType.cannon => 'z',
+      PieceType.general => 'k',
+    };
+    return piece.side == Side.red ? char.toUpperCase() : char;
+  }
+
   static String boardToJieqiFen(List<Piece?> board, Side sideToMove) {
     final buffer = StringBuffer();
 
@@ -17,14 +30,7 @@ class JieqiFenConverter {
           buffer.write(emptyCount);
           emptyCount = 0;
         }
-        if (piece.isFaceDown) {
-          buffer.write(piece.side == Side.red ? 'U' : 'u');
-        } else {
-          buffer.write(piece.fenChar);
-          if (piece.disguiseType != null && piece.type != PieceType.general) {
-            buffer.write('+');
-          }
-        }
+        buffer.write(piece.isFaceDown ? _hiddenChar(piece) : piece.fenChar);
       }
       if (emptyCount > 0) {
         buffer.write(emptyCount);

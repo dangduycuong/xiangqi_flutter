@@ -19,10 +19,6 @@
 		991F1ABC7B9ECB385850C43D /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 50297B9E8016B4BD4C1B8BE6 /* Pods_Runner.framework */; };
 		9F95334CAD8FB33D60FD0DDA /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 878603323A8ACB8217A84D35 /* Pods_RunnerTests.framework */; };
 		FA37DBBD30C1BC8100DACB31 /* ffi_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA37DAFE30C1BC8100DACB31 /* ffi_bridge.cpp */; };
-		FA37EE0130C1BC8100DACB31 /* jieqi_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA37EF0130C1BC8100DACB31 /* jieqi_bridge.cpp */; };
-		FA37EE0230C1BC8100DACB31 /* jieqi_board.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA37EF0230C1BC8100DACB31 /* jieqi_board.cpp */; };
-		FA37EE0330C1BC8100DACB31 /* jieqi_movegen.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA37EF0330C1BC8100DACB31 /* jieqi_movegen.cpp */; };
-		FA37EE0430C1BC8100DACB31 /* jieqi_search.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA37EF0430C1BC8100DACB31 /* jieqi_search.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,10 +71,6 @@
 		C81122AB658CACFDD6D6DAFD /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		E9264430467E34152EA632D4 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		FA37DAFE30C1BC8100DACB31 /* ffi_bridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ffi_bridge.cpp; sourceTree = "<group>"; };
-		FA37EF0130C1BC8100DACB31 /* jieqi_bridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = jieqi_bridge.cpp; path = jieqi_bridge.cpp; sourceTree = "<group>"; };
-		FA37EF0230C1BC8100DACB31 /* jieqi_board.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = jieqi_board.cpp; path = jieqi/jieqi_board.cpp; sourceTree = "<group>"; };
-		FA37EF0330C1BC8100DACB31 /* jieqi_movegen.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = jieqi_movegen.cpp; path = jieqi/jieqi_movegen.cpp; sourceTree = "<group>"; };
-		FA37EF0430C1BC8100DACB31 /* jieqi_search.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = jieqi_search.cpp; path = jieqi/jieqi_search.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -203,10 +195,6 @@
 			isa = PBXGroup;
 			children = (
 				FA37DAFE30C1BC8100DACB31 /* ffi_bridge.cpp */,
-				FA37EF0130C1BC8100DACB31 /* jieqi_bridge.cpp */,
-				FA37EF0230C1BC8100DACB31 /* jieqi_board.cpp */,
-				FA37EF0330C1BC8100DACB31 /* jieqi_movegen.cpp */,
-				FA37EF0430C1BC8100DACB31 /* jieqi_search.cpp */,
 				FA37DB9230C1BC8100DACB31 /* pikafish */,
 				97C146FA1CF9000F007C117D /* Main.storyboard */,
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
@@ -254,6 +242,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				FA37DY0130C1BC8100DACB31 /* Embed libjieqi_engine.dylib */,
 				9787D8F93F683192E8D28B19 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
@@ -427,6 +416,24 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
+		FA37DY0130C1BC8100DACB31 /* Embed libjieqi_engine.dylib */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed libjieqi_engine.dylib";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "mkdir -p \"$BUILT_PRODUCTS_DIR/$FRAMEWORKS_FOLDER_PATH\"\nrm -rf \"$BUILT_PRODUCTS_DIR/$FRAMEWORKS_FOLDER_PATH/jieqi_engine.framework\"\ncp -Rf \"$PROJECT_DIR/Runner/Frameworks/jieqi_engine.framework\" \"$BUILT_PRODUCTS_DIR/$FRAMEWORKS_FOLDER_PATH/\"\nif [ -n \"$EXPANDED_CODE_SIGN_IDENTITY\" ]; then\n  codesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" \"$BUILT_PRODUCTS_DIR/$FRAMEWORKS_FOLDER_PATH/jieqi_engine.framework\"\nfi\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -443,10 +450,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				FA37DBBD30C1BC8100DACB31 /* ffi_bridge.cpp in Sources */,
-				FA37EE0130C1BC8100DACB31 /* jieqi_bridge.cpp in Sources */,
-				FA37EE0230C1BC8100DACB31 /* jieqi_board.cpp in Sources */,
-				FA37EE0330C1BC8100DACB31 /* jieqi_movegen.cpp in Sources */,
-				FA37EE0430C1BC8100DACB31 /* jieqi_search.cpp in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,

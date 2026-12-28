@@ -1,11 +1,25 @@
-#include "jieqi/jieqi_search.h"
 #include <condition_variable>
+#include <cstring>
+#include <iostream>
+#include <memory>
 #include <mutex>
 #include <queue>
-#include <sstream>
+#include <streambuf>
 #include <string>
 #include <thread>
-#include <vector>
+
+#include "bitboard.h"
+#include "endgame.h"
+#include "piece.h"
+#include "position.h"
+#include "psqt.h"
+#include "search.h"
+#include "thread.h"
+#include "tt.h"
+#include "tune.h"
+#include "uci.h"
+#include "variant.h"
+#include "xboard.h"
 
 #if defined(_WIN32)
 #define FFI_EXPORT extern "C" __declspec(dllexport)
@@ -14,70 +28,124 @@
 #endif
 
 namespace {
-std::mutex g_inMtx, g_outMtx, g_initMtx;
-std::condition_variable g_inCv, g_outCv;
-std::queue<std::string> g_inQ, g_outQ;
-bool g_init = false;
-std::string g_lastLine;
 
-void pushLine(const std::string& line) {
-    std::lock_guard<std::mutex> lock(g_outMtx);
-    g_outQ.push(line);
-    g_outCv.notify_all();
-}
-} // namespace
+class QueueInputBuf : public std::streambuf {
+public:
+    void push_line(const std::string& line) {
+        std::lock_guard<std::mutex> lock(mtx_);
+        queue_.push(line + "\n");
+        cv_.notify_one();
+    }
 
-FFI_EXPORT void jieqi_init(const char* working_dir) {
-    (void)working_dir;
-    std::lock_guard<std::mutex> lock(g_initMtx);
-    if (g_init) return;
+protected:
+    int_type underflow() override {
+        if (gptr() < egptr()) {
+            return traits_type::to_int_type(*gptr());
+        }
+        std::unique_lock<std::mutex> lock(mtx_);
+        cv_.wait(lock, [this] { return !queue_.empty(); });
+        current_ = std::move(queue_.front());
+        queue_.pop();
+        setg(current_.data(), current_.data(), current_.data() + current_.size());
+        return traits_type::to_int_type(*gptr());
+    }
 
-    std::thread([]() {
-        JieqiCpp::JieqiSearcher searcher;
-        std::string curFen;
-        while (true) {
-            std::string cmd;
-            {
-                std::unique_lock<std::mutex> lk(g_inMtx);
-                g_inCv.wait(lk, [] { return !g_inQ.empty(); });
-                cmd = std::move(g_inQ.front());
-                g_inQ.pop();
-            }
-            while (!cmd.empty() && (cmd.back() == '\n' || cmd.back() == '\r')) cmd.pop_back();
-            if (cmd == "quit") break;
-            if (cmd == "uci") { pushLine("id name JieqiCppEngine 1.0"); pushLine("uciok"); }
-            else if (cmd == "isready") { pushLine("readyok"); }
-            else if (cmd == "ucinewgame") { searcher.resetHash(); }
-            else if (cmd.rfind("position fen ", 0) == 0) { curFen = cmd.substr(13); }
-            else if (cmd.rfind("go", 0) == 0) {
-                int timeMs = 800, maxD = 7;
-                std::vector<std::string> allowed;
-                std::istringstream ss(cmd);
-                std::string tok;
-                while (ss >> tok) {
-                    if (tok == "movetime") ss >> timeMs;
-                    else if (tok == "depth") ss >> maxD;
-                    else if (tok == "searchmoves") { std::string mv; while (ss >> mv) allowed.push_back(mv); }
-                }
-                pushLine("bestmove " + searcher.findBestMove(curFen, timeMs, maxD, allowed));
+private:
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    std::queue<std::string> queue_;
+    std::string current_;
+};
+
+class QueueOutputBuf : public std::streambuf {
+public:
+    std::string pop_line() {
+        std::unique_lock<std::mutex> lock(mtx_);
+        cv_.wait(lock, [this] { return !lines_.empty(); });
+        std::string line = std::move(lines_.front());
+        lines_.pop();
+        return line;
+    }
+
+protected:
+    int_type overflow(int_type ch) override {
+        if (ch != traits_type::eof()) {
+            char c = static_cast<char>(ch);
+            if (c == '\n') {
+                std::lock_guard<std::mutex> lock(mtx_);
+                lines_.push(std::move(buffer_));
+                buffer_.clear();
+                cv_.notify_one();
+            } else if (c != '\r') {
+                buffer_.push_back(c);
             }
         }
-    }).detach();
-    g_init = true;
+        return ch;
+    }
+
+private:
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    std::queue<std::string> lines_;
+    std::string buffer_;
+};
+
+QueueInputBuf* g_in_buf = nullptr;
+QueueOutputBuf* g_out_buf = nullptr;
+std::thread* g_engine_thread = nullptr;
+bool g_initialized = false;
+std::mutex g_init_mtx;
+std::string g_last_read_line;
+
+}  // namespace
+
+FFI_EXPORT void jieqi_init(const char* working_dir) {
+    std::lock_guard<std::mutex> lock(g_init_mtx);
+    if (g_initialized) return;
+
+    g_in_buf = new QueueInputBuf();
+    g_out_buf = new QueueOutputBuf();
+
+    std::cin.rdbuf(g_in_buf);
+    std::cout.rdbuf(g_out_buf);
+
+    std::string dir_str = working_dir ? std::string(working_dir) : ".";
+
+    g_engine_thread = new std::thread([dir_str]() {
+        using namespace Stockfish;
+        std::string arg0 = dir_str + "/fairy-stockfish";
+        char* argv_arr[2] = { const_cast<char*>(arg0.c_str()), nullptr };
+
+        pieceMap.init();
+        variants.init();
+        CommandLine::init(1, argv_arr);
+        UCI::init(Options);
+        Tune::init(Options);
+        PSQT::init(variants.find(Options["UCI_Variant"])->second);
+        Bitboards::init();
+        Position::init();
+        Bitbases::init();
+        Endgames::init();
+        UCIEngine uci(1, argv_arr);
+        uci.loop();
+
+        Threads.destroy();
+        variants.clear_all();
+        pieceMap.clear_all();
+        delete XBoard::stateMachine;
+    });
+    g_engine_thread->detach();
+
+    g_initialized = true;
 }
 
 FFI_EXPORT void jieqi_send(const char* command) {
-    if (!g_init || !command) return;
-    std::lock_guard<std::mutex> lock(g_inMtx);
-    g_inQ.push(std::string(command));
-    g_inCv.notify_one();
+    if (!g_initialized || !g_in_buf || !command) return;
+    g_in_buf->push_line(std::string(command));
 }
 
 FFI_EXPORT const char* jieqi_read_line() {
-    if (!g_init) return "";
-    std::unique_lock<std::mutex> lock(g_outMtx);
-    g_outCv.wait(lock, [] { return !g_outQ.empty(); });
-    g_lastLine = std::move(g_outQ.front());
-    g_outQ.pop();
-    return g_lastLine.c_str();
+    if (!g_initialized || !g_out_buf) return "";
+    g_last_read_line = g_out_buf->pop_line();
+    return g_last_read_line.c_str();
 }

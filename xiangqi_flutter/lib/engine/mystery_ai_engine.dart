@@ -1,4 +1,4 @@
-import 'package:xiangqi_flutter/core/constants/board_constants.dart';
+import 'package:flutter/foundation.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
@@ -19,18 +19,16 @@ class MysteryAiEngine {
       isNewGame: fenHistory.length <= 1,
     );
 
-    if (cppMove != null &&
-        MoveValidator.getValidMoves(board, cppMove.from).contains(cppMove.to)) {
-      return cppMove;
+    if (cppMove == null) {
+      debugPrint('MysteryAiEngine ERROR: JieqiCppEngine returned null!');
+      return null;
     }
 
-    for (int from = 0; from < BoardConstants.totalSquares; from++) {
-      if (board[from]?.side != side) continue;
-      final targets = MoveValidator.getValidMoves(board, from);
-      if (targets.isNotEmpty) {
-        return Move(from: from, to: targets.first);
-      }
+    if (!MoveValidator.getValidMoves(board, cppMove.from).contains(cppMove.to)) {
+      debugPrint('MysteryAiEngine ERROR: Illegal move from C++: ${cppMove.from} -> ${cppMove.to}');
+      return null;
     }
-    return null;
+
+    return cppMove;
   }
 }

@@ -38,7 +38,7 @@ class JieqiCppEngine {
     try {
       final rx = ReceivePort();
       await Isolate.spawn(_isolateMain, rx.sendPort);
-      final res = await rx.first.timeout(const Duration(seconds: 3), onTimeout: () => null);
+      final res = await rx.first.timeout(const Duration(seconds: 15), onTimeout: () => null);
       rx.close();
       if (res is SendPort) {
         _workerPort = res;
@@ -61,7 +61,7 @@ class JieqiCppEngine {
     bool isNewGame = false,
   }) async {
     await _ensureInitialized();
-    if (_failed || _workerPort == null) return null;
+    if (_failed || _workerPort == null) { debugPrint("[JIEQI] Engine failed or null port!"); return null; }
 
     final jieqiFen = JieqiFenConverter.boardToJieqiFen(board, side);
     final depth = switch (difficulty) {
@@ -82,21 +82,28 @@ class JieqiCppEngine {
     });
 
     final ucci = await rx.first
-        .timeout(Duration(milliseconds: difficulty.maxTimeMs + 1500), onTimeout: () => null)
+        .timeout(Duration(milliseconds: difficulty.maxTimeMs + 15000), onTimeout: () => null)
         .then((v) => v as String?);
     rx.close();
 
-    if (ucci == null || ucci.length < 4 || ucci == '0000') return null;
-    final clean = ucci.trim().substring(0, 4).toLowerCase();
-    if (!RegExp(r'^[a-i][0-9][a-i][0-9]$').hasMatch(clean)) return null;
-    return FenHelper.ucciToMove(clean);
+    if (ucci == null || ucci.length < 4 || ucci == '0000' || ucci == '(none)') return null;
+    final clean = ucci.trim().split(RegExp(r'\s+'))[0].toLowerCase();
+    final m = RegExp(r'^([a-i])(10|[1-9])([a-i])(10|[1-9])$').firstMatch(clean);
+    if (m == null) return null;
+    final fromCol = m.group(1)!.codeUnitAt(0) - 'a'.codeUnitAt(0);
+    final fromRow = 10 - int.parse(m.group(2)!);
+    final toCol = m.group(3)!.codeUnitAt(0) - 'a'.codeUnitAt(0);
+    final toRow = 10 - int.parse(m.group(4)!);
+    return Move(from: fromRow * 9 + fromCol, to: toRow * 9 + toCol);
   }
 
   static void _isolateMain(SendPort initReply) {
     try {
+      print("[JIEQI-ISO] 1. Opening library... exe=${Platform.resolvedExecutable}");
       final lib = Platform.isAndroid
           ? DynamicLibrary.open('libjieqi_engine.so')
-          : DynamicLibrary.process();
+          : (Platform.isIOS ? DynamicLibrary.open('jieqi_engine.framework/jieqi_engine') : DynamicLibrary.process());
+      print("[JIEQI-ISO] 2. Library opened!");
 
       final initFn = lib.lookupFunction<_JieqiInitNative, _JieqiInitDart>('jieqi_init');
       final sendFn = lib.lookupFunction<_JieqiSendNative, _JieqiSendDart>('jieqi_send');
@@ -123,8 +130,23 @@ class JieqiCppEngine {
       initFn(emptyDir);
       malloc.free(emptyDir);
 
+      print("[JIEQI-ISO] 3. Sending uci...");
+      sendCmd('uci');
+      while (true) {
+        final l = readLine().trim();
+        print("[JIEQI-ISO] uci line: $l");
+        if (l == 'uciok') break;
+      }
+      sendCmd('setoption name UCI_Variant value jieqi');
+      sendCmd('setoption name Threads value 2');
+      sendCmd('setoption name Hash value 64');
       sendCmd('isready');
-      while (readLine().trim() != 'readyok') {}
+      while (true) {
+        final l = readLine().trim();
+        print("[JIEQI-ISO] ready line: $l");
+        if (l == 'readyok') break;
+      }
+      print("[JIEQI-ISO] 4. Ready!");
 
       final cmdPort = ReceivePort();
       initReply.send(cmdPort.sendPort);
@@ -143,7 +165,7 @@ class JieqiCppEngine {
         String? best;
         while (true) {
           final line = readLine().trim();
-          if (line.startsWith('bestmove')) {
+          debugPrint("[JIEQI] RECV: \$line"); if (line.startsWith('bestmove')) {
             final parts = line.split(' ');
             if (parts.length >= 2) best = parts[1];
             break;

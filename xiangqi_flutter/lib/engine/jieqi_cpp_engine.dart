@@ -62,8 +62,8 @@ class JieqiCppEngine {
       AiDifficulty.beginner => 2,
       AiDifficulty.easy => 3,
       AiDifficulty.medium => 5,
-      AiDifficulty.hard => 7,
-      AiDifficulty.master => 8,
+      AiDifficulty.hard => 11,
+      AiDifficulty.master => 14,
     };
 
     final rx = ReceivePort();

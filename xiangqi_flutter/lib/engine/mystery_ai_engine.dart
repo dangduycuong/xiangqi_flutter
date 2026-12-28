@@ -1,6 +1,4 @@
-import 'dart:isolate';
-
-import 'package:xiangqi_flutter/core/utils/mystery_board_helper.dart';
+import 'package:xiangqi_flutter/core/constants/board_constants.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
@@ -21,22 +19,18 @@ class MysteryAiEngine {
       isNewGame: fenHistory.length <= 1,
     );
 
-    if (cppMove != null) {
-      final validTargets = MoveValidator.getValidMoves(board, cppMove.from);
-      if (validTargets.contains(cppMove.to)) {
-        return cppMove;
-      }
+    if (cppMove != null &&
+        MoveValidator.getValidMoves(board, cppMove.from).contains(cppMove.to)) {
+      return cppMove;
     }
 
-    final boardCopy = List<Piece?>.from(board);
-    final historyCopy = List<String>.from(fenHistory);
-    return Isolate.run(
-      () => MysteryBoardHelper.pickSmartMysteryMove(
-        boardCopy,
-        side,
-        difficulty: difficulty,
-        fenHistory: historyCopy,
-      ),
-    );
+    for (int from = 0; from < BoardConstants.totalSquares; from++) {
+      if (board[from]?.side != side) continue;
+      final targets = MoveValidator.getValidMoves(board, from);
+      if (targets.isNotEmpty) {
+        return Move(from: from, to: targets.first);
+      }
+    }
+    return null;
   }
 }

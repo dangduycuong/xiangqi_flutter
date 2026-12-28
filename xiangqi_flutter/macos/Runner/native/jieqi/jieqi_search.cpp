@@ -1,4 +1,5 @@
 #include "jieqi_search.h"
+#include "jieqi_eval.h"
 #include <algorithm>
 
 namespace JieqiCpp {
@@ -41,30 +42,7 @@ uint64_t JieqiSearcher::computeHash(Side side) const {
 }
 
 int JieqiSearcher::evaluate(Side side) const {
-    int sRed = 0, sBlk = 0;
-    for (int sq = 0; sq < SQUARES; ++sq) {
-        const Cell& c = board_.cells[sq];
-        if (c.side == NONE_SIDE) continue;
-        int val = 0, bonus = 0;
-        int r = (c.side == RED) ? (sq / COLS) : (9 - (sq / COLS));
-        int col = sq % COLS;
-        if (c.isFaceDown) {
-            val = board_.expectedHiddenVal[c.side];
-            if (c.disguise == ADVISOR || c.disguise == ELEPHANT) val -= 20;
-            else if (c.disguise == CHARIOT) val += 35;
-        } else if (c.type == EMPTY) {
-            val = board_.expectedHiddenVal[c.side] + 15;
-        } else {
-            val = PIECE_VALUES[c.type];
-            if (c.type == SOLDIER && r <= 4) bonus = 40 + (4 - std::abs(col - 4)) * 6;
-            else if (c.type == CHARIOT) bonus = 15 + (4 - std::abs(col - 4)) * 4;
-            else if (c.type == HORSE && r <= 5) bonus = 25;
-            else if (c.type == CANNON && col == 4) bonus = 20;
-            else if ((c.type == ADVISOR || c.type == ELEPHANT) && c.isJieqiPiece && r <= 4) bonus = 25;
-        }
-        if (c.side == RED) sRed += (val + bonus); else sBlk += (val + bonus);
-    }
-    return (side == RED) ? (sRed - sBlk) : (sBlk - sRed);
+    return evaluatePosition(board_, side);
 }
 
 void JieqiSearcher::scoreMoves(std::vector<Move>& moves, int ply, uint8_t ttF, uint8_t ttT) const {
@@ -113,6 +91,10 @@ int JieqiSearcher::quiescence(Side side, int alpha, int beta, int qDepth) {
 int JieqiSearcher::alphaBeta(Side side, int depth, int alpha, int beta, int ply) {
     if ((++nodes_ & 2047) == 0 && std::chrono::steady_clock::now() >= deadline_) stop_ = true;
     if (stop_) return 0;
+
+    bool inCheck = board_.isKingInCheck(side);
+    if (inCheck && ply < 24) depth += 1;
+
     int origAlpha = alpha;
     uint64_t hash = computeHash(side);
     TTEntry& tt = g_tt[hash & (TT_SIZE - 1)];
@@ -125,21 +107,30 @@ int JieqiSearcher::alphaBeta(Side side, int depth, int alpha, int beta, int ply)
             if (tt.flag == TT_BETA && tt.score >= beta) return beta;
         }
     }
-    if (depth <= 0) return quiescence(side, alpha, beta, 4);
+    if (depth <= 0) return quiescence(side, alpha, beta, 6);
+
+    Side opp = (side == RED) ? BLACK : RED;
+    if (!inCheck && depth >= 3 && ply > 0) {
+        int nullSc = -alphaBeta(opp, depth - 3, -beta, -beta + 1, ply + 1);
+        if (stop_) return 0;
+        if (nullSc >= beta) return beta;
+    }
 
     std::vector<Move> moves;
     board_.generatePseudoMoves(side, moves, false);
     scoreMoves(moves, ply, ttF, ttT);
-    Side opp = (side == RED) ? BLACK : RED;
     int legal = 0, bestSc = -INF;
     Move bestM{0, 0, 0};
 
     for (const auto& m : moves) {
         UndoInfo u = board_.makeMove(m);
         if (board_.isKingInCheck(side)) { board_.unmakeMove(m, u); continue; }
+        int nextDepth = depth - 1;
+        if (legal >= 4 && depth >= 3 && !inCheck && u.captured.side == NONE_SIDE) nextDepth -= 1;
+
         int sc = (++legal == 1) ? -alphaBeta(opp, depth - 1, -beta, -alpha, ply + 1)
-                                : -alphaBeta(opp, depth - 1, -alpha - 1, -alpha, ply + 1);
-        if (legal > 1 && sc > alpha && sc < beta && !stop_) sc = -alphaBeta(opp, depth - 1, -beta, -alpha, ply + 1);
+                                : -alphaBeta(opp, nextDepth, -alpha - 1, -alpha, ply + 1);
+        if (legal > 1 && sc > alpha && !stop_) sc = -alphaBeta(opp, depth - 1, -beta, -alpha, ply + 1);
         board_.unmakeMove(m, u);
         if (stop_) return 0;
         if (sc > bestSc) { bestSc = sc; bestM = m; }

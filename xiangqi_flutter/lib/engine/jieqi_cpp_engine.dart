@@ -24,6 +24,12 @@ class JieqiCppEngine {
   static Completer<void>? _initCompleter;
   static bool _failed = false;
 
+  static void clearCache() {
+    if (_workerPort != null && !_failed) {
+      _workerPort!.send({"resetOnly": true});
+    }
+  }
+
   static Future<void> _ensureInitialized() async {
     if (_workerPort != null || _failed) return;
     if (_initCompleter != null) return _initCompleter!.future;
@@ -125,6 +131,10 @@ class JieqiCppEngine {
 
       cmdPort.listen((dynamic msg) {
         final req = msg as Map<String, dynamic>;
+        if (req['resetOnly'] == true) {
+          sendCmd('ucinewgame');
+          return;
+        }
         final reply = req['replyPort'] as SendPort;
         if (req['isNewGame'] == true) sendCmd('ucinewgame');
         sendCmd('position fen ${req['fen']}');

@@ -89,7 +89,8 @@ void JieqiBoard::computeExpectedHiddenValues() {
             remVal += rem * PIECE_VALUES[t];
             remCnt += rem;
         }
-        expectedHiddenVal[s] = (remCnt > 0) ? (remVal / remCnt) : 320;
+        int avg = (remCnt > 0) ? (remVal / remCnt) : 310;
+        expectedHiddenVal[s] = std::max(285, avg);
     }
 }
 

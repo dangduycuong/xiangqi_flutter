@@ -114,7 +114,7 @@ class GameActionBar extends StatelessWidget {
     final canForce =
         !state.isAiThinking &&
         !isSystemPuzzle &&
-        state.fenHistory.length >= 2 &&
+        (state.isForcingAiMove || state.fenHistory.length >= 2) &&
         state.status != GameStatus.redWon &&
         state.status != GameStatus.blackWon;
 

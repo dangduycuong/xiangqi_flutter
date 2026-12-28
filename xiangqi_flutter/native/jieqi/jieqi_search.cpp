@@ -27,6 +27,14 @@ void initZobrist() {
     g_zInit = true;
 }
 
+int hiddenDisguiseCost(const Cell& c) {
+    if (!c.isFaceDown) return (c.type == EMPTY) ? 310 : PIECE_VALUES[c.type];
+    if (c.disguise == CHARIOT) return 440;
+    if (c.disguise == CANNON) return 380;
+    if (c.disguise == HORSE) return 340;
+    return 260;
+}
+
 } // namespace
 
 JieqiSearcher::JieqiSearcher() { initZobrist(); }
@@ -52,13 +60,13 @@ void JieqiSearcher::scoreMoves(std::vector<Move>& moves, int ply, uint8_t ttF, u
         const Cell& att = board_.cells[m.from];
         if (tgt.side != NONE_SIDE) {
             int vVal = tgt.isFaceDown ? board_.expectedHiddenVal[tgt.side] : PIECE_VALUES[tgt.type];
-            int aVal = att.isFaceDown ? 300 : PIECE_VALUES[att.type];
+            int aVal = hiddenDisguiseCost(att);
             m.score = 10000 + vVal * 10 - aVal;
         } else {
             m.score = 0;
             if (ply < 64 && ((m.from == killerFrom_[ply][0] && m.to == killerTo_[ply][0]) ||
                              (m.from == killerFrom_[ply][1] && m.to == killerTo_[ply][1]))) m.score += 5000;
-            if (att.isFaceDown && (att.disguise == ADVISOR || att.disguise == ELEPHANT)) m.score += 450;
+            if (att.isFaceDown && (att.disguise == ADVISOR || att.disguise == ELEPHANT || att.disguise == SOLDIER)) m.score += 120;
         }
     }
     std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) { return a.score > b.score; });
@@ -67,24 +75,31 @@ void JieqiSearcher::scoreMoves(std::vector<Move>& moves, int ply, uint8_t ttF, u
 int JieqiSearcher::quiescence(Side side, int alpha, int beta, int qDepth) {
     if ((++nodes_ & 2047) == 0 && std::chrono::steady_clock::now() >= deadline_) stop_ = true;
     if (stop_) return 0;
-    int pat = evaluate(side);
-    if (pat >= beta) return beta;
-    if (pat > alpha) alpha = pat;
-    if (qDepth <= 0) return alpha;
 
-    std::vector<Move> caps;
-    board_.generatePseudoMoves(side, caps, true);
-    scoreMoves(caps, 63, 255, 255);
+    bool inCheck = board_.isKingInCheck(side);
+    if (!inCheck) {
+        int pat = evaluate(side);
+        if (pat >= beta) return beta;
+        if (pat > alpha) alpha = pat;
+    }
+    if (qDepth <= 0 && !inCheck) return alpha;
+
+    std::vector<Move> moves;
+    board_.generatePseudoMoves(side, moves, !inCheck);
+    scoreMoves(moves, 63, 255, 255);
     Side opp = (side == RED) ? BLACK : RED;
-    for (const auto& m : caps) {
+    int legal = 0;
+    for (const auto& m : moves) {
         UndoInfo u = board_.makeMove(m);
         if (board_.isKingInCheck(side)) { board_.unmakeMove(m, u); continue; }
+        legal++;
         int sc = -quiescence(opp, -beta, -alpha, qDepth - 1);
         board_.unmakeMove(m, u);
         if (stop_) return 0;
         if (sc >= beta) return beta;
         if (sc > alpha) alpha = sc;
     }
+    if (inCheck && legal == 0) return -MATE_SCORE + 40;
     return alpha;
 }
 
@@ -109,8 +124,13 @@ int JieqiSearcher::alphaBeta(Side side, int depth, int alpha, int beta, int ply)
     }
     if (depth <= 0) return quiescence(side, alpha, beta, 6);
 
+    int activePieces = 0;
+    for (int sq = 0; sq < SQUARES; ++sq) {
+        if (board_.cells[sq].side == side && board_.cells[sq].type != GENERAL) activePieces++;
+    }
+
     Side opp = (side == RED) ? BLACK : RED;
-    if (!inCheck && depth >= 3 && ply > 0) {
+    if (!inCheck && depth >= 3 && ply > 0 && activePieces >= 3) {
         int nullSc = -alphaBeta(opp, depth - 3, -beta, -beta + 1, ply + 1);
         if (stop_) return 0;
         if (nullSc >= beta) return beta;

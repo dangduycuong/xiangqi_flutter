@@ -135,6 +135,11 @@ void JieqiBoard::generatePseudoMoves(Side side, std::vector<Move>& moves, bool c
         } else if (et == SOLDIER) {
             push(r + ((side == RED) ? -1 : 1), c);
             if ((side == RED) ? (r <= 4) : (r >= 5)) { push(r, c - 1); push(r, c + 1); }
+        } else if (et == EMPTY) {
+            push(r + ((side == RED) ? -1 : 1), c);
+            push(r, c - 1);
+            push(r, c + 1);
+            for (auto& d : DIAG) push(r + d[0], c + d[1]);
         }
     }
 }

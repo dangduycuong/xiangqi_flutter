@@ -1,30 +1,29 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:xiangqi_flutter/main.dart';
+import 'package:xiangqi_flutter/core/utils/mystery_board_helper.dart';
+import 'package:xiangqi_flutter/domain/entities/piece.dart';
+import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
+import 'package:xiangqi_flutter/engine/jieqi_fen_converter.dart';
+import 'package:xiangqi_flutter/engine/mystery_ai_engine.dart';
+import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const XiangqiApp());
+  test('JieqiFenConverter encodes face-down and revealed pieces accurately', () {
+    final board = MysteryBoardHelper.createShuffledMysteryBoard();
+    final fen = JieqiFenConverter.boardToJieqiFen(board, Side.red);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(fen, 'uuuukuuuu/9/1u5u1/u1u1u1u1u/9/9/U1U1U1U1U/1U5U1/9/UUUUKUUUU w - - 0 1');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('MysteryAiEngine returns a legal move on mystery board', () async {
+    final board = MysteryBoardHelper.createShuffledMysteryBoard();
+    final move = await MysteryAiEngine.findBestMove(
+      board: board,
+      side: Side.black,
+      difficulty: AiDifficulty.easy,
+    );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(move, isNotNull);
+    expect(board[move!.from]?.side, Side.black);
+    expect(MoveValidator.getValidMoves(board, move.from), contains(move.to));
   });
 }

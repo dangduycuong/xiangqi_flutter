@@ -1,3 +1,4 @@
+import 'package:xiangqi_flutter/engine/jieqi_cpp_engine.dart';
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -183,7 +184,11 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     final oldType = target.type;
     final updatedBoard = [...state.board];
-    updatedBoard[e.index] = target.copyWith(type: e.newType);
+    updatedBoard[e.index] = target.copyWith(
+      type: e.newType,
+      disguiseType: target.disguiseType ?? oldType,
+    );
+    JieqiCppEngine.clearCache();
 
     // Tìm một quân đang úp cùng phe đang chứa loại quân mới để hoán đổi loại quân cũ vào đó,
     // đảm bảo tổng số lượng từng loại quân (2 Xe, 2 Pháo, 2 Mã...) không bao giờ bị thừa/thiếu.
@@ -200,21 +205,14 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
 
     final updatedFen = FenHelper.boardToFen(updatedBoard, state.currentTurn);
-    final updatedHistory = [...state.fenHistory];
-    if (updatedHistory.isNotEmpty) {
-      updatedHistory[updatedHistory.length - 1] = updatedFen;
-    }
-
-    final updatedBoards = [...state.boardHistory];
-    if (updatedBoards.isNotEmpty) {
-      updatedBoards[updatedBoards.length - 1] = updatedBoard;
-    }
+    final updatedHistory = [updatedFen];
+    final updatedBoards = [updatedBoard];
 
     GameStatus nextStatus = GameStatus.playing;
     if (MoveValidator.isCheckmate(updatedBoard, state.currentTurn)) {
       nextStatus = state.currentTurn == Side.red
-          ? GameStatus.redWon
-          : GameStatus.blackWon;
+          ? GameStatus.blackWon
+          : GameStatus.redWon;
     } else if (MoveValidator.isKingInCheck(updatedBoard, state.currentTurn)) {
       nextStatus = GameStatus.check;
     }
@@ -243,6 +241,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         selectedIndex: () => null,
         validMoves: const [],
       );
+      JieqiCppEngine.clearCache();
       emit(resumed);
       if (resumed.currentTurn != resumed.playerSide) {
         await _triggerAiTurn(resumed, emit);
@@ -355,7 +354,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       }
 
       final updated = nextState.copyWith(
-        isForcingAiMove: false,
+        isForcingAiMove: wasForcingAi,
         status: finalStatus,
         puzzleMovesLeft: () => movesLeft,
       );

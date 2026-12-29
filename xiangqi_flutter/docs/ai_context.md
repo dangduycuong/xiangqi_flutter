@@ -29,3 +29,8 @@
 ## Tối ưu Android Release cho Cờ Úp (`fix/android-release-jieqi`)
 - **Khởi tạo tức thì:** Thêm cờ `-DPRECOMPUTED_MAGICS` trong `native/CMakeLists.txt` để sử dụng bảng Magic Bitboard tính sẵn, loại bỏ độ trễ khởi tạo vượt quá 15s trên thiết bị Android.
 - **Ổn định luồng C++:** Loại bỏ `CommandLine::init` và truyền trực tiếp `variants.find("jieqi")` vào `PSQT::init` trong `native/jieqi_bridge.cpp` để tránh lỗi trên bản build Android Release (`-O3`).
+
+## Tối ưu AI Cờ Úp (Jieqi) & UI Thanh Quân Bị Ăn (Nhánh `feat/optimize-jieqi-ai`)
+- **Tối ưu đánh giá C++ Fairy-Stockfish (`native/fairy_stockfish/src/variant.cpp`, `evaluate.cpp`):** Cho phép Sĩ/Tượng lật qua sông (`AllSquares`), tinh chỉnh giá trị từng quân úp theo chất liệu gốc (`CUSTOM_PIECE_1..6`), cộng điểm thưởng chủ động lật quân úp (`flipDiff`), thưởng Sĩ/Tượng qua sông (`crossDiff`) và phạt nặng treo quân nặng (`wHangingHeavy`/`bHangingHeavy`).
+- **Sửa lỗi biên dịch & iOS Framework (`jieqi_engine.framework`):** Đồng bộ tọa độ UCCI `0..9` trong `JieqiCppEngine`, thêm fallback an toàn trong `MysteryAiEngine`, tối ưu cấu hình `Hash = 32`, `Threads = 1`, và biên dịch lại `ios/Runner/Frameworks/jieqi_engine.framework/jieqi_engine` với đầy đủ cờ tối ưu `-O3 -DNDEBUG -DPRECOMPUTED_MAGICS`.
+- **Nâng cấp UI Thanh Quân Bị Ăn (`CapturedPiecesBar`):** Tăng kích thước quân cờ bị ăn lên `30px` (khung `38px`), sắp xếp theo giá trị quân và căn đối xứng 2 bên trái/phải.

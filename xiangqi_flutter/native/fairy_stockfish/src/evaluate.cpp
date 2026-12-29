@@ -1586,6 +1586,23 @@ Value Evaluation<T>::value() {
 
     score += threats<WHITE>() - threats<BLACK>() + space<WHITE>() - space<BLACK>();
 
+    if (pos.variant()->startFen.find("ywvxkxvwy") != std::string::npos)
+    {
+        Bitboard wHidden = pos.pieces(WHITE, CUSTOM_PIECE_1, CUSTOM_PIECE_2, CUSTOM_PIECE_3) | pos.pieces(WHITE, CUSTOM_PIECE_4, CUSTOM_PIECE_5, CUSTOM_PIECE_6);
+        Bitboard bHidden = pos.pieces(BLACK, CUSTOM_PIECE_1, CUSTOM_PIECE_2, CUSTOM_PIECE_3) | pos.pieces(BLACK, CUSTOM_PIECE_4, CUSTOM_PIECE_5, CUSTOM_PIECE_6);
+        int flipDiff = popcount(bHidden) - popcount(wHidden);
+        score += make_score(flipDiff * 38, flipDiff * 24);
+
+        Bitboard wCross = pos.pieces(WHITE, FERS, ELEPHANT) & (Rank6BB | Rank7BB | Rank8BB | Rank9BB | Rank10BB);
+        Bitboard bCross = pos.pieces(BLACK, FERS, ELEPHANT) & (Rank1BB | Rank2BB | Rank3BB | Rank4BB | Rank5BB);
+        int crossDiff = popcount(wCross) - popcount(bCross);
+        score += make_score(crossDiff * 45, crossDiff * 55);
+
+        Bitboard wHangingHeavy = pos.pieces(WHITE, CUSTOM_PIECE_5, CUSTOM_PIECE_6) & attackedBy[BLACK][ALL_PIECES] & ~attackedBy[WHITE][ALL_PIECES];
+        Bitboard bHangingHeavy = pos.pieces(BLACK, CUSTOM_PIECE_5, CUSTOM_PIECE_6) & attackedBy[WHITE][ALL_PIECES] & ~attackedBy[BLACK][ALL_PIECES];
+        score -= make_score((popcount(wHangingHeavy) - popcount(bHangingHeavy)) * 90, 0);
+    }
+
 make_v:
     // Derive single value from mg and eg parts of score
     Value v = winnable(score);

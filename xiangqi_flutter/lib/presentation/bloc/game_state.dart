@@ -23,6 +23,7 @@ enum TimeLimit {
 }
 
 typedef BoardGrid = List<Piece?>;
+typedef PieceList = List<Piece>;
 typedef IntList = List<int>;
 typedef StringList = List<String>;
 
@@ -31,6 +32,8 @@ class GameState extends Equatable {
   final bool isMysteryMode;
   final BoardGrid board;
   final List<BoardGrid> boardHistory;
+  final PieceList capturedPieces;
+  final List<PieceList> capturedHistory;
   final Side currentTurn;
   final Side playerSide;
   final bool isPlayerFirst;
@@ -55,6 +58,8 @@ class GameState extends Equatable {
     this.isMysteryMode = false,
     required this.board,
     this.boardHistory = const [],
+    this.capturedPieces = const [],
+    this.capturedHistory = const [[]],
     required this.currentTurn,
     this.playerSide = Side.red,
     this.isPlayerFirst = true,
@@ -103,6 +108,8 @@ class GameState extends Equatable {
       isMysteryMode: isMysteryMode,
       board: initialBoard,
       boardHistory: [initialBoard],
+      capturedPieces: const [],
+      capturedHistory: const [[]],
       currentTurn: firstSide,
       playerSide: playerSide,
       isPlayerFirst: isPlayerFirst,
@@ -122,6 +129,8 @@ class GameState extends Equatable {
     bool? isMysteryMode,
     BoardGrid? board,
     List<BoardGrid>? boardHistory,
+    PieceList? capturedPieces,
+    List<PieceList>? capturedHistory,
     Side? currentTurn,
     Side? playerSide,
     bool? isPlayerFirst,
@@ -146,6 +155,8 @@ class GameState extends Equatable {
       isMysteryMode: isMysteryMode ?? this.isMysteryMode,
       board: board ?? this.board,
       boardHistory: boardHistory ?? this.boardHistory,
+      capturedPieces: capturedPieces ?? this.capturedPieces,
+      capturedHistory: capturedHistory ?? this.capturedHistory,
       currentTurn: currentTurn ?? this.currentTurn,
       playerSide: playerSide ?? this.playerSide,
       isPlayerFirst: isPlayerFirst ?? this.isPlayerFirst,
@@ -177,6 +188,8 @@ class GameState extends Equatable {
     isMysteryMode,
     board,
     boardHistory,
+    capturedPieces,
+    capturedHistory,
     currentTurn,
     playerSide,
     isPlayerFirst,

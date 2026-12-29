@@ -1,3 +1,4 @@
+import 'package:xiangqi_flutter/core/utils/mystery_board_helper.dart';
 import 'package:xiangqi_flutter/engine/jieqi_cpp_engine.dart';
 import 'dart:async';
 
@@ -181,17 +182,26 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         target.type == e.newType) {
       return;
     }
+    if (!MysteryBoardHelper.canSwapToType(
+      board: state.board,
+      capturedPieces: state.capturedPieces,
+      side: target.side,
+      targetType: e.newType,
+      currentPieceIndex: e.index,
+    )) {
+      return;
+    }
 
     final oldType = target.type;
     final updatedBoard = [...state.board];
+    final updatedCaptured = [...state.capturedPieces];
     updatedBoard[e.index] = target.copyWith(
       type: e.newType,
       disguiseType: target.disguiseType ?? oldType,
     );
     JieqiCppEngine.clearCache();
 
-    // Tìm một quân đang úp cùng phe đang chứa loại quân mới để hoán đổi loại quân cũ vào đó,
-    // đảm bảo tổng số lượng từng loại quân (2 Xe, 2 Pháo, 2 Mã...) không bao giờ bị thừa/thiếu.
+    bool swapped = false;
     for (int i = 0; i < updatedBoard.length; i++) {
       if (i == e.index) continue;
       final candidate = updatedBoard[i];
@@ -200,7 +210,19 @@ class GameBloc extends Bloc<GameEvent, GameState> {
           candidate.isFaceDown &&
           candidate.type == e.newType) {
         updatedBoard[i] = candidate.copyWith(type: oldType);
+        swapped = true;
         break;
+      }
+    }
+    if (!swapped) {
+      for (int i = 0; i < updatedCaptured.length; i++) {
+        final candidate = updatedCaptured[i];
+        if (candidate.side == target.side &&
+            candidate.isFaceDown &&
+            candidate.type == e.newType) {
+          updatedCaptured[i] = candidate.copyWith(type: oldType);
+          break;
+        }
       }
     }
 
@@ -233,6 +255,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       state.copyWith(
         board: updatedBoard,
         boardHistory: updatedBoards,
+        capturedPieces: updatedCaptured,
         selectedIndex: () => null,
         validMoves: const [],
         status: nextStatus,

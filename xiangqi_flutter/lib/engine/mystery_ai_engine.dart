@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
+import 'package:xiangqi_flutter/core/constants/board_constants.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
@@ -19,16 +22,34 @@ class MysteryAiEngine {
       isNewGame: fenHistory.length <= 1,
     );
 
-    if (cppMove == null) {
-      debugPrint('MysteryAiEngine ERROR: JieqiCppEngine returned null!');
-      return null;
+    if (cppMove != null &&
+        MoveValidator.getValidMoves(board, cppMove.from).contains(cppMove.to)) {
+      return cppMove;
     }
 
-    if (!MoveValidator.getValidMoves(board, cppMove.from).contains(cppMove.to)) {
-      debugPrint('MysteryAiEngine ERROR: Illegal move from C++: ${cppMove.from} -> ${cppMove.to}');
-      return null;
+    debugPrint('MysteryAiEngine: Fallback move used (cppMove=$cppMove)');
+    return _pickFallbackMove(board, side);
+  }
+
+  static Move? _pickFallbackMove(List<Piece?> board, Side side) {
+    final legalMoves = <Move>[];
+    final priorityMoves = <Move>[];
+
+    for (int i = 0; i < BoardConstants.totalSquares; i++) {
+      final p = board[i];
+      if (p == null || p.side != side) continue;
+      final targets = MoveValidator.getValidMoves(board, i);
+      for (final to in targets) {
+        final move = Move(from: i, to: to);
+        legalMoves.add(move);
+        if (board[to] != null || p.isFaceDown) {
+          priorityMoves.add(move);
+        }
+      }
     }
 
-    return cppMove;
+    final pool = priorityMoves.isNotEmpty ? priorityMoves : legalMoves;
+    if (pool.isEmpty) return null;
+    return pool[Random().nextInt(pool.length)];
   }
 }

@@ -23,7 +23,7 @@ list(REMOVE_ITEM FAIRY_SOURCES "${FAIRY_SRC}/main.cpp" "${FAIRY_SRC}/pyffish.cpp
 
 add_library(jieqi_engine SHARED jieqi_bridge.cpp ${FAIRY_SOURCES})
 target_include_directories(jieqi_engine PRIVATE ${FAIRY_SRC})
-target_compile_definitions(jieqi_engine PRIVATE LARGEBOARDS NNUE_EMBEDDING_OFF)
+target_compile_definitions(jieqi_engine PRIVATE LARGEBOARDS NNUE_EMBEDDING_OFF PRECOMPUTED_MAGICS)
 if(NOT ANDROID)
     target_link_libraries(jieqi_engine pthread)
 endif()

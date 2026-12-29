@@ -108,22 +108,22 @@ void* engine_thread_entry(void* arg) {
     delete dir_ptr;
 
     using namespace Stockfish;
-    g_out_buf->push_direct("info string cpp_step_1_start");
-    std::string arg0 = dir_str + "/fairy-stockfish";
+    std::string arg0 = (dir_str.empty() ? "." : dir_str) + "/fairy-stockfish";
     char* argv_arr[2] = { const_cast<char*>(arg0.c_str()), nullptr };
 
     pieceMap.init();
     variants.init();
-    g_out_buf->push_direct("info string cpp_step_2_variants");
-    CommandLine::init(1, argv_arr);
     UCI::init(Options);
     Tune::init(Options);
-    PSQT::init(variants.find(Options["UCI_Variant"])->second);
+    auto it = variants.find("jieqi");
+    if (it == variants.end()) it = variants.find("chess");
+    if (it != variants.end()) {
+        PSQT::init(it->second);
+    }
     Bitboards::init();
     Position::init();
     Bitbases::init();
     Endgames::init();
-    g_out_buf->push_direct("info string cpp_step_3_loop");
     UCIEngine uci(1, argv_arr);
     uci.loop();
     return nullptr;

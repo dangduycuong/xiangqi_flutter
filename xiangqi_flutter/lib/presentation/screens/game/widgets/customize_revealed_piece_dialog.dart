@@ -50,29 +50,6 @@ class CustomizeRevealedPieceDialog extends StatelessWidget {
     AppLanguage.en => 'Change Revealed Piece',
   };
 
-  String _pieceLabel(PieceType type) {
-    if (language == AppLanguage.vi) {
-      return switch (type) {
-        PieceType.chariot => 'Xe',
-        PieceType.cannon => 'Pháo',
-        PieceType.horse => 'Mã',
-        PieceType.elephant => 'Tượng',
-        PieceType.advisor => 'Sĩ',
-        PieceType.soldier => 'Tốt',
-        PieceType.general => 'Tướng',
-      };
-    }
-    return switch (type) {
-      PieceType.chariot => 'Chariot',
-      PieceType.cannon => 'Cannon',
-      PieceType.horse => 'Horse',
-      PieceType.elephant => 'Elephant',
-      PieceType.advisor => 'Advisor',
-      PieceType.soldier => 'Soldier',
-      PieceType.general => 'General',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     return WoodenDialogShell(
@@ -82,10 +59,7 @@ class CustomizeRevealedPieceDialog extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            _title,
-            style: WoodenTextStyles.dialogTitle.copyWith(fontSize: 18),
-          ),
+          Text(_title, style: WoodenTextStyles.dialogTitle.copyWith(fontSize: 18)),
           const Divider(color: WoodenColors.woodMid, height: 20),
           Wrap(
             spacing: 14,
@@ -101,8 +75,8 @@ class CustomizeRevealedPieceDialog extends StatelessWidget {
                 type: type,
                 ignoreBoardIndex: currentPieceIndex,
               );
-              final isEnabled = isCurrent || knownCount < maxCount;
-
+              final remaining = (maxCount - knownCount).clamp(0, maxCount);
+              final isEnabled = isCurrent || remaining > 0;
               return Opacity(
                 opacity: isEnabled ? 1.0 : 0.38,
                 child: InkWell(
@@ -110,33 +84,40 @@ class CustomizeRevealedPieceDialog extends StatelessWidget {
                   onTap: isEnabled ? () => Navigator.pop(context, type) : null,
                   child: Container(
                     width: 82,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    height: 82,
                     decoration: BoxDecoration(
-                      color: isCurrent
-                          ? WoodenColors.woodMid.withValues(alpha: 0.25)
-                          : Colors.transparent,
+                      color: isCurrent ? WoodenColors.woodMid.withValues(alpha: 0.25) : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isCurrent
-                            ? WoodenColors.crimson
-                            : WoodenColors.woodMid.withValues(alpha: 0.4),
+                        color: isCurrent ? WoodenColors.crimson : WoodenColors.woodMid.withValues(alpha: 0.4),
                         width: isCurrent ? 2 : 1,
                       ),
                     ),
-                    child: Column(
+                    child: Stack(
                       children: [
-                        PieceWidget(
-                          piece: Piece(side: currentPiece.side, type: type),
-                          isSelected: false,
-                          size: 42,
+                        Center(
+                          child: PieceWidget(
+                            piece: Piece(side: currentPiece.side, type: type),
+                            isSelected: false,
+                            size: 52,
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${_pieceLabel(type)} ($knownCount/$maxCount)',
-                          style: const TextStyle(
-                            color: WoodenColors.textDarkBrown,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                        Positioned(
+                          top: 5,
+                          right: 5,
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: remaining > 0 ? WoodenColors.crimson : WoodenColors.woodMid,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.white, width: 1.2),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '$remaining',
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, height: 1.0),
+                            ),
                           ),
                         ),
                       ],

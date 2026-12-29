@@ -1598,9 +1598,9 @@ Value Evaluation<T>::value() {
         int crossDiff = popcount(wCross) - popcount(bCross);
         score += make_score(crossDiff * 45, crossDiff * 55);
 
-        Bitboard wHangingHeavy = pos.pieces(WHITE, CUSTOM_PIECE_5, CUSTOM_PIECE_6) & attackedBy[BLACK][ALL_PIECES] & ~attackedBy[WHITE][ALL_PIECES];
-        Bitboard bHangingHeavy = pos.pieces(BLACK, CUSTOM_PIECE_5, CUSTOM_PIECE_6) & attackedBy[WHITE][ALL_PIECES] & ~attackedBy[BLACK][ALL_PIECES];
-        score -= make_score((popcount(wHangingHeavy) - popcount(bHangingHeavy)) * 90, 0);
+        Bitboard wHangingHidden = wHidden & attackedBy[BLACK][ALL_PIECES] & ~attackedBy[WHITE][ALL_PIECES];
+        Bitboard bHangingHidden = bHidden & attackedBy[WHITE][ALL_PIECES] & ~attackedBy[BLACK][ALL_PIECES];
+        score -= make_score((popcount(wHangingHidden) - popcount(bHangingHidden)) * 120, (popcount(wHangingHidden) - popcount(bHangingHidden)) * 80);
     }
 
 make_v:

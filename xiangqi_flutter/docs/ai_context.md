@@ -1,6 +1,7 @@
 # BỐI CẢNH & TIẾN ĐỘ DỰ ÁN XIANGQI FLUTTER
 
 ## 1. Đang làm đến đâu
+- Hoàn tất nâng cấp UI dialog Đổi Quân Đã Lật (quân cờ nằm chính giữa tâm, badge số lượng còn lại góc trên bên phải) trên nhánh `feat/swap-piece-ui` (`flutter analyze` đạt 100%).
 - Hoàn tất nâng cấp sức mạnh AI Cờ Úp & chuẩn hóa tọa độ Fairy-Stockfish `1..10` trên nhánh `feat/stronger-ai` (`flutter test` & `flutter analyze` đạt 100%).
 - Xác nhận Engine C++ Cờ Úp (`JieqiCppEngine`, `libjieqi_engine.so`) hoạt động thực chiến chuẩn xác trên Android và không còn code AI Dart thừa.
 - Sửa lỗi ngược phe thắng khi đổi quân đã lật tạo thế chiếu bí trong `_onRevealedPieceChanged` (`lib/presentation/bloc/game_bloc.dart`) trên nhánh `fix/revealed-piece-checkmate-winner`.
@@ -41,3 +42,7 @@
 - **Sửa lỗi lệch tọa độ hàng `1..10` (`lib/core/utils/ucci_converter.dart`):** Bổ sung `fairyUciToMove` (`10 - rank`, hỗ trợ đầy đủ `a1..i10`), khắc phục triệt để lỗi rơi sang random fallback của Dart.
 - **Tối ưu đánh giá C++ Cờ Úp (`native/fairy_stockfish/src/variant.cpp`, `evaluate.cpp`):** Nâng giá trị kỳ vọng quân úp (`415`–`520`) và Sĩ/Tượng qua sông (`440`/`490` và `360`/`400`), bổ sung phạt treo toàn bộ quân úp (`-120`/`-80`) và biên dịch lại `ios/Runner/Frameworks/jieqi_engine.framework/jieqi_engine`.
 - **Kiểm thử & Quy trình (`test/fairy_uci_converter_test.dart`, `docs/working_rules.md`):** Thêm unit test tọa độ Fairy-Stockfish (`All tests passed!`, `No issues found!`) và lưu bộ 12 quy tắc làm việc chuẩn.
+
+## Thiết kế lại UI Dialog Đổi Quân Đã Lật (`feat/swap-piece-ui`)
+- **Bố cục trung tâm tối giản (`lib/presentation/screens/game/widgets/customize_revealed_piece_dialog.dart`):** Loại bỏ dòng chữ tên quân bên dưới, phóng to quân cờ (`52px`) đặt chính giữa tâm (`Center`) từng ô vuông `82×82`.
+- **Badge số lượng quân còn lại:** Hiển thị trực tiếp số quân còn lại (`2`, `5`, `0`...) dạng badge tròn/bo góc ở góc trên bên phải (`top: 5, right: 5`), tự động làm mờ khi hết quân (`0`).

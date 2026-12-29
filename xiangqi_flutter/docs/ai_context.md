@@ -25,3 +25,7 @@
 - **iOS (`arm64`):** Đóng gói độc lập thành `ios/Runner/Frameworks/jieqi_engine.framework` (tách biệt namespace với Pikafish, cấp `8MB` stack cho thread engine, nhúng và codesign tự động trong Xcode Build Phases).
 - **Android:** Biên dịch thư viện động độc lập `libjieqi_engine.so` qua `native/CMakeLists.txt`.
 - **Tọa độ UCI:** Chuẩn hóa bộ giải mã nước đi hàng `1..10` (`10 - rank`) trong `lib/engine/jieqi_cpp_engine.dart` khớp 100% với bàn cờ 9×10 của Fairy-Stockfish.
+
+## Tối ưu Android Release cho Cờ Úp (`fix/android-release-jieqi`)
+- **Khởi tạo tức thì:** Thêm cờ `-DPRECOMPUTED_MAGICS` trong `native/CMakeLists.txt` để sử dụng bảng Magic Bitboard tính sẵn, loại bỏ độ trễ khởi tạo vượt quá 15s trên thiết bị Android.
+- **Ổn định luồng C++:** Loại bỏ `CommandLine::init` và truyền trực tiếp `variants.find("jieqi")` vào `PSQT::init` trong `native/jieqi_bridge.cpp` để tránh lỗi trên bản build Android Release (`-O3`).

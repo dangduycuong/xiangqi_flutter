@@ -99,11 +99,9 @@ class JieqiCppEngine {
 
   static void _isolateMain(SendPort initReply) {
     try {
-      print("[JIEQI-ISO] 1. Opening library... exe=${Platform.resolvedExecutable}");
       final lib = Platform.isAndroid
           ? DynamicLibrary.open('libjieqi_engine.so')
           : (Platform.isIOS ? DynamicLibrary.open('jieqi_engine.framework/jieqi_engine') : DynamicLibrary.process());
-      print("[JIEQI-ISO] 2. Library opened!");
 
       final initFn = lib.lookupFunction<_JieqiInitNative, _JieqiInitDart>('jieqi_init');
       final sendFn = lib.lookupFunction<_JieqiSendNative, _JieqiSendDart>('jieqi_send');
@@ -130,11 +128,9 @@ class JieqiCppEngine {
       initFn(emptyDir);
       malloc.free(emptyDir);
 
-      print("[JIEQI-ISO] 3. Sending uci...");
       sendCmd('uci');
       while (true) {
         final l = readLine().trim();
-        print("[JIEQI-ISO] uci line: $l");
         if (l == 'uciok') break;
       }
       sendCmd('setoption name UCI_Variant value jieqi');
@@ -143,10 +139,8 @@ class JieqiCppEngine {
       sendCmd('isready');
       while (true) {
         final l = readLine().trim();
-        print("[JIEQI-ISO] ready line: $l");
         if (l == 'readyok') break;
       }
-      print("[JIEQI-ISO] 4. Ready!");
 
       final cmdPort = ReceivePort();
       initReply.send(cmdPort.sendPort);
@@ -165,7 +159,7 @@ class JieqiCppEngine {
         String? best;
         while (true) {
           final line = readLine().trim();
-          debugPrint("[JIEQI] RECV: \$line"); if (line.startsWith('bestmove')) {
+          if (line.startsWith('bestmove')) {
             final parts = line.split(' ');
             if (parts.length >= 2) best = parts[1];
             break;

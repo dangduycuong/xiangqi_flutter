@@ -6,7 +6,7 @@ import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
-import 'package:xiangqi_flutter/core/utils/fen_helper.dart';
+import 'package:xiangqi_flutter/core/utils/ucci_converter.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/jieqi_fen_converter.dart';
@@ -38,10 +38,14 @@ class JieqiCppEngine {
     try {
       final rx = ReceivePort();
       await Isolate.spawn(_isolateMain, rx.sendPort);
-      final res = await rx.first.timeout(const Duration(seconds: 15), onTimeout: () => null);
+      final res = await rx.first.timeout(
+        const Duration(seconds: 30),
+        onTimeout: () => 'TIMEOUT',
+      );
       rx.close();
       if (res is SendPort) {
         _workerPort = res;
+        debugPrint('[JIEQI] C++ Fairy-Stockfish ready!');
       } else {
         _failed = true;
         debugPrint('JieqiCppEngine init failed: $res');
@@ -61,7 +65,10 @@ class JieqiCppEngine {
     bool isNewGame = false,
   }) async {
     await _ensureInitialized();
-    if (_failed || _workerPort == null) { debugPrint("[JIEQI] Engine failed or null port!"); return null; }
+    if (_failed || _workerPort == null) {
+      debugPrint('[JIEQI] Engine failed or null port!');
+      return null;
+    }
 
     final jieqiFen = JieqiFenConverter.boardToJieqiFen(board, side);
     final depth = switch (difficulty) {
@@ -82,30 +89,40 @@ class JieqiCppEngine {
     });
 
     final ucci = await rx.first
-        .timeout(Duration(milliseconds: difficulty.maxTimeMs + 15000), onTimeout: () => null)
+        .timeout(
+          Duration(milliseconds: difficulty.maxTimeMs + 15000),
+          onTimeout: () => null,
+        )
         .then((v) => v as String?);
     rx.close();
 
-    if (ucci == null || ucci.length < 4 || ucci == '0000' || ucci == '(none)') return null;
+    if (ucci == null || ucci.length < 4 || ucci == '0000' || ucci == '(none)') {
+      return null;
+    }
     final clean = ucci.trim().split(RegExp(r'\s+'))[0].toLowerCase();
-    final m = RegExp(r'^([a-i])(10|[1-9])([a-i])(10|[1-9])$').firstMatch(clean);
+    final m = RegExp(r'^([a-i][0-9][a-i][0-9])$').firstMatch(clean);
     if (m == null) return null;
-    final fromCol = m.group(1)!.codeUnitAt(0) - 'a'.codeUnitAt(0);
-    final fromRow = 10 - int.parse(m.group(2)!);
-    final toCol = m.group(3)!.codeUnitAt(0) - 'a'.codeUnitAt(0);
-    final toRow = 10 - int.parse(m.group(4)!);
-    return Move(from: fromRow * 9 + fromCol, to: toRow * 9 + toCol);
+    return UcciConverter.ucciToMove(m.group(1)!);
   }
 
   static void _isolateMain(SendPort initReply) {
     try {
       final lib = Platform.isAndroid
           ? DynamicLibrary.open('libjieqi_engine.so')
-          : (Platform.isIOS ? DynamicLibrary.open('jieqi_engine.framework/jieqi_engine') : DynamicLibrary.process());
+          : (Platform.isIOS
+                ? DynamicLibrary.open('jieqi_engine.framework/jieqi_engine')
+                : DynamicLibrary.process());
 
-      final initFn = lib.lookupFunction<_JieqiInitNative, _JieqiInitDart>('jieqi_init');
-      final sendFn = lib.lookupFunction<_JieqiSendNative, _JieqiSendDart>('jieqi_send');
-      final readFn = lib.lookupFunction<_JieqiReadLineNative, _JieqiReadLineDart>('jieqi_read_line');
+      final initFn = lib.lookupFunction<_JieqiInitNative, _JieqiInitDart>(
+        'jieqi_init',
+      );
+      final sendFn = lib.lookupFunction<_JieqiSendNative, _JieqiSendDart>(
+        'jieqi_send',
+      );
+      final readFn = lib
+          .lookupFunction<_JieqiReadLineNative, _JieqiReadLineDart>(
+            'jieqi_read_line',
+          );
 
       void sendCmd(String cmd) {
         final ptr = '$cmd\n'.toNativeUtf8();
@@ -134,8 +151,8 @@ class JieqiCppEngine {
         if (l == 'uciok') break;
       }
       sendCmd('setoption name UCI_Variant value jieqi');
-      sendCmd('setoption name Threads value 2');
-      sendCmd('setoption name Hash value 64');
+      sendCmd('setoption name Threads value 1');
+      sendCmd('setoption name Hash value 32');
       sendCmd('isready');
       while (true) {
         final l = readLine().trim();

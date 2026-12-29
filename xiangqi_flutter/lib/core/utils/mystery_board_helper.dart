@@ -66,4 +66,52 @@ class MysteryBoardHelper {
     PieceType.advisor,
     PieceType.soldier,
   ];
+
+  static int maxCountForType(PieceType type) => switch (type) {
+    PieceType.general => 1,
+    PieceType.soldier => 5,
+    _ => 2,
+  };
+
+  /// Đếm số lượng quân đã thực sự lộ diện (chỉ tính quân đã ngửa trên bàn hoặc bị ăn khi đã ngửa).
+  /// Quân bị ăn khi đang úp (isFaceDown == true) không được coi là đã biết.
+  static int countKnownRevealedPieces({
+    required List<Piece?> board,
+    required List<Piece> capturedPieces,
+    required Side side,
+    required PieceType type,
+    int? ignoreBoardIndex,
+  }) {
+    int count = 0;
+    for (int i = 0; i < board.length; i++) {
+      if (i == ignoreBoardIndex) continue;
+      final p = board[i];
+      if (p != null && p.side == side && !p.isFaceDown && p.type == type) {
+        count++;
+      }
+    }
+    for (final p in capturedPieces) {
+      if (p.side == side && !p.isFaceDown && p.type == type) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  static bool canSwapToType({
+    required List<Piece?> board,
+    required List<Piece> capturedPieces,
+    required Side side,
+    required PieceType targetType,
+    required int currentPieceIndex,
+  }) {
+    final known = countKnownRevealedPieces(
+      board: board,
+      capturedPieces: capturedPieces,
+      side: side,
+      type: targetType,
+      ignoreBoardIndex: currentPieceIndex,
+    );
+    return known < maxCountForType(targetType);
+  }
 }

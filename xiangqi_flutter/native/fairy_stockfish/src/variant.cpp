@@ -1786,8 +1786,16 @@ Variant* jieqi_variant() {
     v->mobilityRegion[BLACK][CUSTOM_PIECE_3] = v->mobilityRegion[BLACK][ELEPHANT];
     v->mobilityRegion[WHITE][CUSTOM_PIECE_4] = v->mobilityRegion[WHITE][FERS];
     v->mobilityRegion[BLACK][CUSTOM_PIECE_4] = v->mobilityRegion[BLACK][FERS];
-    for (PieceType pt : {CUSTOM_PIECE_1, CUSTOM_PIECE_2, CUSTOM_PIECE_3, CUSTOM_PIECE_4, CUSTOM_PIECE_5, CUSTOM_PIECE_6})
-        v->pieceValue[MG][pt] = v->pieceValue[EG][pt] = Value(380);
+    v->mobilityRegion[WHITE][FERS] = AllSquares;
+    v->mobilityRegion[BLACK][FERS] = AllSquares;
+    v->mobilityRegion[WHITE][ELEPHANT] = AllSquares;
+    v->mobilityRegion[BLACK][ELEPHANT] = AllSquares;
+    v->pieceValue[MG][CUSTOM_PIECE_1] = v->pieceValue[EG][CUSTOM_PIECE_1] = Value(280);
+    v->pieceValue[MG][CUSTOM_PIECE_2] = v->pieceValue[EG][CUSTOM_PIECE_2] = Value(360);
+    v->pieceValue[MG][CUSTOM_PIECE_3] = v->pieceValue[EG][CUSTOM_PIECE_3] = Value(300);
+    v->pieceValue[MG][CUSTOM_PIECE_4] = v->pieceValue[EG][CUSTOM_PIECE_4] = Value(290);
+    v->pieceValue[MG][CUSTOM_PIECE_5] = v->pieceValue[EG][CUSTOM_PIECE_5] = Value(450);
+    v->pieceValue[MG][CUSTOM_PIECE_6] = v->pieceValue[EG][CUSTOM_PIECE_6] = Value(420);
     v->startFen = "ywvxkxvwy/9/1z5z1/u1u1u1u1u/9/9/U1U1U1U1U/1Z5Z1/9/YWVXKXVWY w - - 0 1";
     return v;
 }

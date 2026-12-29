@@ -8,7 +8,8 @@ import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 class GameBoardProcessor {
   /// Thực hiện một nước đi lên bàn cờ, tự động lật quân nếu đang úp, kiểm tra chiếu/chiếu bí.
   static GameState applyMove(GameState currentState, Move move) {
-    final isCapture = currentState.board[move.to] != null;
+    final targetPiece = currentState.board[move.to];
+    final isCapture = targetPiece != null;
     final rawPiece = currentState.board[move.from]!;
     final revealedPiece = rawPiece.isFaceDown
         ? rawPiece.copyWith(isFaceDown: false)
@@ -17,6 +18,10 @@ class GameBoardProcessor {
     final nextBoard = [...currentState.board];
     nextBoard[move.to] = revealedPiece;
     nextBoard[move.from] = null;
+
+    final nextCaptured = isCapture
+        ? [...currentState.capturedPieces, targetPiece]
+        : currentState.capturedPieces;
 
     final nextTurn = currentState.currentTurn == Side.red
         ? Side.black
@@ -41,6 +46,8 @@ class GameBoardProcessor {
     return currentState.copyWith(
       board: nextBoard,
       boardHistory: [...currentState.boardHistory, nextBoard],
+      capturedPieces: nextCaptured,
+      capturedHistory: [...currentState.capturedHistory, nextCaptured],
       currentTurn: nextTurn,
       selectedIndex: () => null,
       validMoves: const [],
@@ -66,6 +73,14 @@ class GameBoardProcessor {
         : FenHelper.fenToBoard(previousFen);
     final previousTurn = FenHelper.getTurnFromFen(previousFen);
 
+    final targetLen = updatedHistory.length;
+    final updatedCapturedHistory = currentState.capturedHistory.length >= targetLen
+        ? currentState.capturedHistory.sublist(0, targetLen)
+        : [currentState.capturedPieces];
+    final previousCaptured = updatedCapturedHistory.isNotEmpty
+        ? [...updatedCapturedHistory.last]
+        : <Piece>[];
+
     GameStatus previousStatus = GameStatus.playing;
     if (MoveValidator.isKingInCheck(previousBoard, previousTurn)) {
       previousStatus = GameStatus.check;
@@ -84,6 +99,8 @@ class GameBoardProcessor {
     return currentState.copyWith(
       board: previousBoard,
       boardHistory: updatedBoardHistory ?? currentState.boardHistory,
+      capturedPieces: previousCaptured,
+      capturedHistory: updatedCapturedHistory,
       currentTurn: previousTurn,
       selectedIndex: () => null,
       validMoves: const [],

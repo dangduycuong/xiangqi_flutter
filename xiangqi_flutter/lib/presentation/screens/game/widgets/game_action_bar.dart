@@ -183,6 +183,9 @@ class GameActionBar extends StatelessWidget {
                           await CustomizeRevealedPieceDialog.show(
                             context,
                             currentPiece: selectedPiece,
+                            currentPieceIndex: idx,
+                            board: state.board,
+                            capturedPieces: state.capturedPieces,
                             language: language,
                           );
                       if (chosenType != null && context.mounted) {

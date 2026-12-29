@@ -4,6 +4,7 @@ import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_bloc.dart';
 import 'package:xiangqi_flutter/presentation/bloc/game_state.dart';
 import 'package:xiangqi_flutter/presentation/bloc/settings/settings_cubit.dart';
+import 'package:xiangqi_flutter/presentation/screens/game/widgets/captured_pieces_bar.dart';
 import 'package:xiangqi_flutter/presentation/screens/game/widgets/game_action_bar.dart';
 import 'package:xiangqi_flutter/presentation/screens/game/widgets/game_board_container.dart';
 import 'package:xiangqi_flutter/presentation/screens/game/widgets/game_evaluation_history_bar.dart';
@@ -42,6 +43,7 @@ class GameScreen extends StatelessWidget {
                     language: language,
                   ),
                   GameEvaluationHistoryBar(state: state, language: language),
+                  CapturedPiecesBar(state: state),
                   GameBoardContainer(state: state),
                   GameActionBar(state: state, language: language, strings: s),
                 ],

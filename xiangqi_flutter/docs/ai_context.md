@@ -1,6 +1,7 @@
 # BỐI CẢNH & TIẾN ĐỘ DỰ ÁN XIANGQI FLUTTER
 
 ## 1. Đang làm đến đâu
+- Hoàn tất nâng cấp sức mạnh AI Cờ Úp & chuẩn hóa tọa độ Fairy-Stockfish `1..10` trên nhánh `feat/stronger-ai` (`flutter test` & `flutter analyze` đạt 100%).
 - Xác nhận Engine C++ Cờ Úp (`JieqiCppEngine`, `libjieqi_engine.so`) hoạt động thực chiến chuẩn xác trên Android và không còn code AI Dart thừa.
 - Sửa lỗi ngược phe thắng khi đổi quân đã lật tạo thế chiếu bí trong `_onRevealedPieceChanged` (`lib/presentation/bloc/game_bloc.dart`) trên nhánh `fix/revealed-piece-checkmate-winner`.
 
@@ -34,3 +35,9 @@
 - **Tối ưu đánh giá C++ Fairy-Stockfish (`native/fairy_stockfish/src/variant.cpp`, `evaluate.cpp`):** Cho phép Sĩ/Tượng lật qua sông (`AllSquares`), tinh chỉnh giá trị từng quân úp theo chất liệu gốc (`CUSTOM_PIECE_1..6`), cộng điểm thưởng chủ động lật quân úp (`flipDiff`), thưởng Sĩ/Tượng qua sông (`crossDiff`) và phạt nặng treo quân nặng (`wHangingHeavy`/`bHangingHeavy`).
 - **Sửa lỗi biên dịch & iOS Framework (`jieqi_engine.framework`):** Đồng bộ tọa độ UCCI `0..9` trong `JieqiCppEngine`, thêm fallback an toàn trong `MysteryAiEngine`, tối ưu cấu hình `Hash = 32`, `Threads = 1`, và biên dịch lại `ios/Runner/Frameworks/jieqi_engine.framework/jieqi_engine` với đầy đủ cờ tối ưu `-O3 -DNDEBUG -DPRECOMPUTED_MAGICS`.
 - **Nâng cấp UI Thanh Quân Bị Ăn (`CapturedPiecesBar`):** Tăng kích thước quân cờ bị ăn lên `30px` (khung `38px`), sắp xếp theo giá trị quân và căn đối xứng 2 bên trái/phải.
+
+## Nâng cấp Sức mạnh AI Cờ Úp & Chuẩn hóa Tọa độ Fairy-Stockfish (`feat/stronger-ai`)
+- **Mở khóa đa luồng & tìm kiếm sâu (`lib/engine/jieqi_cpp_engine.dart`):** Tăng `Threads = 4`, `Hash = 128` MB, đồng bộ `Skill Level` (`1` -> `20`), tăng quỹ thời gian mức Cao thủ (`1800ms`) và Kỳ vương (`3000ms`), gỡ bỏ trần `depth` ở 2 cấp cao nhất.
+- **Sửa lỗi lệch tọa độ hàng `1..10` (`lib/core/utils/ucci_converter.dart`):** Bổ sung `fairyUciToMove` (`10 - rank`, hỗ trợ đầy đủ `a1..i10`), khắc phục triệt để lỗi rơi sang random fallback của Dart.
+- **Tối ưu đánh giá C++ Cờ Úp (`native/fairy_stockfish/src/variant.cpp`, `evaluate.cpp`):** Nâng giá trị kỳ vọng quân úp (`415`–`520`) và Sĩ/Tượng qua sông (`440`/`490` và `360`/`400`), bổ sung phạt treo toàn bộ quân úp (`-120`/`-80`) và biên dịch lại `ios/Runner/Frameworks/jieqi_engine.framework/jieqi_engine`.
+- **Kiểm thử & Quy trình (`test/fairy_uci_converter_test.dart`, `docs/working_rules.md`):** Thêm unit test tọa độ Fairy-Stockfish (`All tests passed!`, `No issues found!`) và lưu bộ 12 quy tắc làm việc chuẩn.

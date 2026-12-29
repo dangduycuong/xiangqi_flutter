@@ -71,26 +71,27 @@ class JieqiCppEngine {
     }
 
     final jieqiFen = JieqiFenConverter.boardToJieqiFen(board, side);
-    final depth = switch (difficulty) {
-      AiDifficulty.beginner => 2,
-      AiDifficulty.easy => 3,
-      AiDifficulty.medium => 5,
-      AiDifficulty.hard => 11,
-      AiDifficulty.master => 14,
+    final (int? depth, int timeMs, int skill) = switch (difficulty) {
+      AiDifficulty.beginner => (2, 200, 1),
+      AiDifficulty.easy => (4, 450, 5),
+      AiDifficulty.medium => (7, 900, 11),
+      AiDifficulty.hard => (null, 1800, 17),
+      AiDifficulty.master => (null, 3000, 20),
     };
 
     final rx = ReceivePort();
     _workerPort!.send({
       'replyPort': rx.sendPort,
       'fen': jieqiFen,
-      'maxTimeMs': difficulty.maxTimeMs,
+      'maxTimeMs': timeMs,
       'depth': depth,
+      'skill': skill,
       'isNewGame': isNewGame,
     });
 
     final ucci = await rx.first
         .timeout(
-          Duration(milliseconds: difficulty.maxTimeMs + 15000),
+          Duration(milliseconds: timeMs + 15000),
           onTimeout: () => null,
         )
         .then((v) => v as String?);
@@ -100,9 +101,7 @@ class JieqiCppEngine {
       return null;
     }
     final clean = ucci.trim().split(RegExp(r'\s+'))[0].toLowerCase();
-    final m = RegExp(r'^([a-i][0-9][a-i][0-9])$').firstMatch(clean);
-    if (m == null) return null;
-    return UcciConverter.ucciToMove(m.group(1)!);
+    return UcciConverter.fairyUciToMove(clean);
   }
 
   static void _isolateMain(SendPort initReply) {
@@ -113,16 +112,9 @@ class JieqiCppEngine {
                 ? DynamicLibrary.open('jieqi_engine.framework/jieqi_engine')
                 : DynamicLibrary.process());
 
-      final initFn = lib.lookupFunction<_JieqiInitNative, _JieqiInitDart>(
-        'jieqi_init',
-      );
-      final sendFn = lib.lookupFunction<_JieqiSendNative, _JieqiSendDart>(
-        'jieqi_send',
-      );
-      final readFn = lib
-          .lookupFunction<_JieqiReadLineNative, _JieqiReadLineDart>(
-            'jieqi_read_line',
-          );
+      final initFn = lib.lookupFunction<_JieqiInitNative, _JieqiInitDart>('jieqi_init');
+      final sendFn = lib.lookupFunction<_JieqiSendNative, _JieqiSendDart>('jieqi_send');
+      final readFn = lib.lookupFunction<_JieqiReadLineNative, _JieqiReadLineDart>('jieqi_read_line');
 
       void sendCmd(String cmd) {
         final ptr = '$cmd\n'.toNativeUtf8();
@@ -146,46 +138,34 @@ class JieqiCppEngine {
       malloc.free(emptyDir);
 
       sendCmd('uci');
-      while (true) {
-        final l = readLine().trim();
-        if (l == 'uciok') break;
-      }
+      while (readLine().trim() != 'uciok') {}
       sendCmd('setoption name UCI_Variant value jieqi');
-      sendCmd('setoption name Threads value 1');
-      sendCmd('setoption name Hash value 32');
+      sendCmd('setoption name Threads value 4');
+      sendCmd('setoption name Hash value 128');
       sendCmd('isready');
-      while (true) {
-        final l = readLine().trim();
-        if (l == 'readyok') break;
-      }
+      while (readLine().trim() != 'readyok') {}
 
       final cmdPort = ReceivePort();
       initReply.send(cmdPort.sendPort);
 
       cmdPort.listen((dynamic msg) {
         final req = msg as Map<String, dynamic>;
-        if (req['resetOnly'] == true) {
-          sendCmd('ucinewgame');
-          return;
-        }
+        if (req['resetOnly'] == true) { sendCmd('ucinewgame'); return; }
         final reply = req['replyPort'] as SendPort;
         if (req['isNewGame'] == true) sendCmd('ucinewgame');
+        sendCmd('setoption name Skill Level value ${req['skill']}');
         sendCmd('position fen ${req['fen']}');
-        sendCmd('go movetime ${req['maxTimeMs']} depth ${req['depth']}');
-
-        String? best;
+        final depth = req['depth'];
+        sendCmd(depth != null ? 'go movetime ${req['maxTimeMs']} depth $depth' : 'go movetime ${req['maxTimeMs']}');
         while (true) {
           final line = readLine().trim();
           if (line.startsWith('bestmove')) {
             final parts = line.split(' ');
-            if (parts.length >= 2) best = parts[1];
+            reply.send(parts.length >= 2 ? parts[1] : null);
             break;
           }
         }
-        reply.send(best);
       });
-    } catch (e) {
-      initReply.send('ERR: $e');
-    }
+    } catch (e) { initReply.send('ERR: $e'); }
   }
 }

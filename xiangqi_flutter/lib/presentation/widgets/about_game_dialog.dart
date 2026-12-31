@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:xiangqi_flutter/core/localization/app_strings.dart';
 import 'package:xiangqi_flutter/presentation/widgets/wooden_game_widgets.dart';
 
-class AboutGameDialog extends StatelessWidget {
+class AboutGameDialog extends StatefulWidget {
   final AppLanguage language;
   static const String _repoOwner = 'dangduycuong';
   static const String _repoName = 'xiangqi_flutter';
@@ -19,8 +20,30 @@ class AboutGameDialog extends StatelessWidget {
     );
   }
 
+  @override
+  State<AboutGameDialog> createState() => _AboutGameDialogState();
+}
+
+class _AboutGameDialogState extends State<AboutGameDialog> {
+  String _version = '1.0.3';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted && info.version.isNotEmpty) {
+        setState(() => _version = info.version);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _openGithubRepo() async {
-    final uri = Uri.parse(_fullRepoUrl);
+    final uri = Uri.parse(AboutGameDialog._fullRepoUrl);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -28,9 +51,9 @@ class AboutGameDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings(language);
+    final s = AppStrings(widget.language);
 
-    final titleText = switch (language) {
+    final titleText = switch (widget.language) {
       AppLanguage.vi => 'Giới Thiệu & Bản Quyền',
       AppLanguage.en => 'About & Open Source License',
       AppLanguage.zhHans => '关于与开源许可',
@@ -39,28 +62,37 @@ class AboutGameDialog extends StatelessWidget {
       AppLanguage.ko => '앱 정보 및 오픈소스 라이선스',
     };
 
-    final descText = switch (language) {
-      AppLanguage.vi => 'Trò chơi Cờ Tướng cổ điển với giao diện gỗ tinh giản, hỗ trợ đấu trí nhiều cấp độ, cờ thế giang hồ và chế độ 2 người chơi đối diện.',
-      AppLanguage.en => 'A clean, traditional Xiangqi game featuring multi-level AI, classic endgame puzzles, custom board editor, and 2-player pass-and-play.',
-      AppLanguage.zhHans => '简约古风中国象棋，支持多级人机对弈、经典残局闯关、自定义摆棋及双面对弈模式。',
-      AppLanguage.zhHant => '簡約古風中國象棋，支持多級人機對弈、經典殘局闖關、自定義擺棋及雙面對弈模式。',
+    final descText = switch (widget.language) {
+      AppLanguage.vi =>
+        'Trò chơi Cờ Tướng cổ điển với giao diện gỗ tinh giản, hỗ trợ đấu trí nhiều cấp độ, cờ thế giang hồ và chế độ 2 người chơi đối diện.',
+      AppLanguage.en =>
+        'A clean, traditional Xiangqi game featuring multi-level AI, classic endgame puzzles, custom board editor, and 2-player pass-and-play.',
+      AppLanguage.zhHans =>
+        '简约古风中国象棋，支持多级人机对弈、经典残局闯关、自定义摆棋及双面对弈模式。',
+      AppLanguage.zhHant =>
+        '簡約古風中國象棋，支持多級人機對弈、經典殘局闖關、自定義擺棋及雙面對弈模式。',
       AppLanguage.ja =>
         '洗練された木目調の伝統的な中国象棋（シャンチー）ゲーム。多段階のAI対局、詰将棋（残局）、盤面編集、2人対局モードを搭載。',
-      AppLanguage.ko => '깔끔한 전통 원목 스타일의 샹치(중국장기) 게임입니다. 다양한 난이도의 AI 대국, 고전 묘수풀이, 기물 배치, 2인 대국 모드를 지원합니다.',
+      AppLanguage.ko =>
+        '깔끔한 전통 원목 스타일의 샹치(중국장기) 게임입니다. 다양한 난이도의 AI 대국, 고전 묘수풀이, 기물 배치, 2인 대국 모드를 지원합니다.',
     };
 
-    final engineNotice = switch (language) {
-      AppLanguage.vi => 'Bộ máy tính toán AI sử dụng mã nguồn mở Pikafish (phát triển từ Stockfish), phát hành theo Giấy phép Công cộng GNU v3.0 (GPL-3.0).',
-      AppLanguage.en => 'The AI engine is powered by Pikafish (derived from Stockfish), licensed under the GNU General Public License v3.0 (GPL-3.0).',
+    final engineNotice = switch (widget.language) {
+      AppLanguage.vi =>
+        'Bộ máy tính toán AI sử dụng mã nguồn mở Pikafish (phát triển từ Stockfish), phát hành theo Giấy phép Công cộng GNU v3.0 (GPL-3.0).',
+      AppLanguage.en =>
+        'The AI engine is powered by Pikafish (derived from Stockfish), licensed under the GNU General Public License v3.0 (GPL-3.0).',
       AppLanguage.zhHans =>
         '象棋引擎采用开源项目 Pikafish（基于 Stockfish），遵循 GNU 通用公共许可证 v3.0 (GPL-3.0) 发布。',
       AppLanguage.zhHant =>
         '象棋引擎採用開源項目 Pikafish（基於 Stockfish），遵循 GNU 通用公共許可證 v3.0 (GPL-3.0) 發布。',
-      AppLanguage.ja => '思考エンジンには Stockfish 派生のオープンソース「Pikafish」を使用しており、GNU 一般公衆利用許諾書 v3.0 (GPL-3.0) に基づき公開されています。',
-      AppLanguage.ko => 'AI 엔진은 Stockfish 기반 오픈소스인 Pikafish를 사용하며, GNU 일반 공중 사용 허가서 v3.0 (GPL-3.0)에 따라 배포됩니다.',
+      AppLanguage.ja =>
+        '思考エンジンには Stockfish 派生のオープンソース「Pikafish」を使用しており、GNU 一般公衆利用許諾書 v3.0 (GPL-3.0) に基づき公開されています。',
+      AppLanguage.ko =>
+        'AI 엔진은 Stockfish 기반 오픈소스인 Pikafish를 사용하며, GNU 일반 공중 사용 허가서 v3.0 (GPL-3.0)에 따라 배포됩니다.',
     };
 
-    final licenseBtnText = switch (language) {
+    final licenseBtnText = switch (widget.language) {
       AppLanguage.vi => 'Xem giấy phép GPL-3.0',
       AppLanguage.en => 'View GPL-3.0 License',
       AppLanguage.zhHans => '查看开源许可证',
@@ -82,9 +114,9 @@ class AboutGameDialog extends StatelessWidget {
             style: WoodenTextStyles.dialogTitle.copyWith(fontSize: 20),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'v1.0.0',
-            style: TextStyle(
+          Text(
+            'v$_version',
+            style: const TextStyle(
               color: WoodenColors.woodDark,
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -128,22 +160,22 @@ class AboutGameDialog extends StatelessWidget {
                   onTap: _openGithubRepo,
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.open_in_new_rounded,
                           size: 15,
                           color: WoodenColors.crimson,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            _fullRepoUrl,
+                            AboutGameDialog._fullRepoUrl,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: WoodenColors.crimson,
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
@@ -170,8 +202,9 @@ class AboutGameDialog extends StatelessWidget {
               showLicensePage(
                 context: context,
                 applicationName: s.appTitle,
-                applicationVersion: '1.0.0',
-                applicationLegalese: 'Xiangqi Engine: Pikafish (Copyright © Stockfish & Pikafish developers) - Licensed under GNU GPL v3.0.',
+                applicationVersion: _version,
+                applicationLegalese:
+                    'Xiangqi Engine: Pikafish (Copyright © Stockfish & Pikafish developers) - Licensed under GNU GPL v3.0.',
               );
             },
           ),

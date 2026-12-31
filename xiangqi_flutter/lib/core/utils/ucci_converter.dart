@@ -42,6 +42,14 @@ class UcciConverter {
     return Move(from: from, to: to);
   }
 
+  static String indexToFairySquare(int index) {
+    final row = index ~/ BoardConstants.cols;
+    final col = index % BoardConstants.cols;
+    return "${String.fromCharCode(97 + col)}${10 - row}";
+  }
+  static String moveToFairyUci(Move m) =>
+      "${indexToFairySquare(m.from)}${indexToFairySquare(m.to)}";
+
   /// Chuyển đổi đối tượng Move (from, to) sang chuỗi UCCI (ví dụ: h2e2)
   static String moveToUcci(Move move) {
     final fromSquare = indexToUcciSquare(move.from);

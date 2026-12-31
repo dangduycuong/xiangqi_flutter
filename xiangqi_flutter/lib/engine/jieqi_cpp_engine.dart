@@ -10,6 +10,7 @@ import 'package:xiangqi_flutter/core/utils/ucci_converter.dart';
 import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/engine/jieqi_fen_converter.dart';
+import 'package:xiangqi_flutter/engine/jieqi_repetition_helper.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
 typedef _JieqiInitNative = Void Function(Pointer<Utf8> workingDir);
@@ -62,7 +63,7 @@ class JieqiCppEngine {
     required List<Piece?> board,
     required Side side,
     required AiDifficulty difficulty,
-    bool isNewGame = false,
+    List<String> fenHistory = const [],
   }) async {
     await _ensureInitialized();
     if (_failed || _workerPort == null) {
@@ -86,7 +87,8 @@ class JieqiCppEngine {
       'maxTimeMs': timeMs,
       'depth': depth,
       'skill': skill,
-      'isNewGame': isNewGame,
+      'isNewGame': fenHistory.length <= 1,
+      'searchMoves': fenHistory.length >= 3 ? JieqiRepetitionHelper.getNonRepeatingFairyUciMoves(board, side, fenHistory) : const <String>[],
     });
 
     final ucci = await rx.first

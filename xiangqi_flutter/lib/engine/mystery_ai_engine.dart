@@ -6,6 +6,7 @@ import 'package:xiangqi_flutter/domain/entities/move.dart';
 import 'package:xiangqi_flutter/domain/entities/piece.dart';
 import 'package:xiangqi_flutter/domain/rules/move_validator.dart';
 import 'package:xiangqi_flutter/engine/jieqi_cpp_engine.dart';
+import 'package:xiangqi_flutter/engine/jieqi_repetition_helper.dart';
 import 'package:xiangqi_flutter/engine/xiangqi_engine.dart';
 
 class MysteryAiEngine {
@@ -19,7 +20,7 @@ class MysteryAiEngine {
       board: board,
       side: side,
       difficulty: difficulty,
-      isNewGame: fenHistory.length <= 1,
+      fenHistory: fenHistory,
     );
 
     if (cppMove != null &&
@@ -28,10 +29,12 @@ class MysteryAiEngine {
     }
 
     debugPrint('MysteryAiEngine: Fallback move used (cppMove=$cppMove)');
-    return _pickFallbackMove(board, side);
+    return _pickFallbackMove(board, side, fenHistory);
   }
 
-  static Move? _pickFallbackMove(List<Piece?> board, Side side) {
+  static Move? _pickFallbackMove(List<Piece?> board, Side side, List<String> fenHistory) {
+    final safe = fenHistory.length >= 3 ? JieqiRepetitionHelper.getNonRepeatingMoves(board, side, fenHistory) : const <Move>[];
+    if (safe.isNotEmpty) return safe[Random().nextInt(safe.length)];
     final legalMoves = <Move>[];
     final priorityMoves = <Move>[];
 

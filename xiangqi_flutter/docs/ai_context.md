@@ -1,6 +1,7 @@
 # BỐI CẢNH & TIẾN ĐỘ DỰ ÁN XIANGQI FLUTTER
 
 ## 1. Đang làm đến đâu
+- Đã khôi phục đầy đủ mã nguồn C++ Pikafish (`native/pikafish/src`, commit `9a3bab4f`) thành thư mục thường trong repo và xác minh thành công cả `libpikafish.so` lẫn `libjieqi_engine.so` hoạt động 100% trên thiết bị Android thực tế (`fix/android-pikafish-build`).
 - Hoàn tất nâng cấp UI dialog Đổi Quân Đã Lật (quân cờ nằm chính giữa tâm, badge số lượng còn lại góc trên bên phải) trên nhánh `feat/swap-piece-ui` (`flutter analyze` đạt 100%).
 - Hoàn tất nâng cấp sức mạnh AI Cờ Úp & chuẩn hóa tọa độ Fairy-Stockfish `1..10` trên nhánh `feat/stronger-ai` (`flutter test` & `flutter analyze` đạt 100%).
 - Xác nhận Engine C++ Cờ Úp (`JieqiCppEngine`, `libjieqi_engine.so`) hoạt động thực chiến chuẩn xác trên Android và không còn code AI Dart thừa.
@@ -46,3 +47,7 @@
 ## Thiết kế lại UI Dialog Đổi Quân Đã Lật (`feat/swap-piece-ui`)
 - **Bố cục trung tâm tối giản (`lib/presentation/screens/game/widgets/customize_revealed_piece_dialog.dart`):** Loại bỏ dòng chữ tên quân bên dưới, phóng to quân cờ (`52px`) đặt chính giữa tâm (`Center`) từng ô vuông `82×82`.
 - **Badge số lượng quân còn lại:** Hiển thị trực tiếp số quân còn lại (`2`, `5`, `0`...) dạng badge tròn/bo góc ở góc trên bên phải (`top: 5, right: 5`), tự động làm mờ khi hết quân (`0`).
+
+## Khôi phục mã nguồn Pikafish cho Android (`fix/android-pikafish-build`)
+- **Nguyên nhân:** `native/pikafish` từng được lưu dưới dạng gitlink (`mode 160000` commit `9a3bab4f`) không kèm `.gitmodules`, khiến máy clone mới bị rỗng thư mục `native/pikafish/src` và lỗi `misc.h file not found` khi CMake build Android.
+- **Giải pháp:** Gỡ gitlink, tải đúng commit `9a3bab4f8a8a26b9ed6975ac9b8a563156059e1c` của `official-pikafish/Pikafish`, xóa `.git` bên trong để lưu trực tiếp toàn bộ source C++ vào repo, dọn cache `.cxx` và xác minh chạy thành công trên Android.

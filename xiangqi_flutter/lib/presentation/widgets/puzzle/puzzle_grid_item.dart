@@ -36,7 +36,7 @@ class PuzzleGridItem extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: WoodenColors.panelCream.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(12),
@@ -47,10 +47,11 @@ class PuzzleGridItem extends StatelessWidget {
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
@@ -58,7 +59,7 @@ class PuzzleGridItem extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [WoodenColors.woodLight, WoodenColors.woodMid],
                 ),
-                border: Border.all(color: WoodenColors.woodDark, width: 1.8),
+                border: Border.all(color: WoodenColors.woodDark, width: 1.6),
                 boxShadow: const [
                   BoxShadow(
                     color: Colors.black26,
@@ -73,11 +74,11 @@ class PuzzleGridItem extends StatelessWidget {
                   const Icon(
                     Icons.star_rounded,
                     color: WoodenColors.textDarkBrown,
-                    size: 17,
+                    size: 14,
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
+                      horizontal: 6,
                       vertical: 0.5,
                     ),
                     decoration: BoxDecoration(
@@ -88,33 +89,36 @@ class PuzzleGridItem extends StatelessWidget {
                       '${index + 1}',
                       style: const TextStyle(
                         color: WoodenColors.textGoldCream,
-                        fontSize: 10,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.bold,
+                        height: 1.1,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              puzzle.title(language),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: WoodenColors.textDarkBrown,
-                fontWeight: FontWeight.w900,
-                fontSize: 12.5,
-                height: 1.2,
+            const SizedBox(height: 4),
+            Flexible(
+              child: Text(
+                puzzle.title(language),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: WoodenColors.textDarkBrown,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  height: 1.15,
+                ),
               ),
             ),
             if (puzzle.maxMoves != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 1.5,
+                  horizontal: 6,
+                  vertical: 1,
                 ),
                 decoration: BoxDecoration(
                   color: WoodenColors.crimson.withValues(alpha: 0.12),
@@ -128,8 +132,9 @@ class PuzzleGridItem extends StatelessWidget {
                   _formatMoveLimitBadge(language, puzzle.maxMoves!),
                   style: const TextStyle(
                     color: WoodenColors.crimson,
-                    fontSize: 10,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w800,
+                    height: 1.1,
                   ),
                 ),
               ),
